@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<graphml xmlns="http://graphml.graphdrawing.org/xmlns">
+  <key id="name" for="node" attr.name="name" attr.type="string"/>
+  <key id="kind" for="node" attr.name="kind" attr.type="string"/>
+  <key id="qual_name" for="node" attr.name="qual_name" attr.type="string"/>
+  <key id="file_path" for="node" attr.name="file_path" attr.type="string"/>
+  <key id="start_line" for="node" attr.name="start_line" attr.type="string"/>
+  <key id="end_line" for="node" attr.name="end_line" attr.type="string"/>
+  <key id="language" for="node" attr.name="language" attr.type="string"/>
+  <key id="repo_prefix" for="node" attr.name="repo_prefix" attr.type="string"/>
+  <key id="workspace_id" for="node" attr.name="workspace_id" attr.type="string"/>
+  <key id="project_id" for="node" attr.name="project_id" attr.type="string"/>
+  <key id="node_meta" for="node" attr.name="node_meta" attr.type="string"/>
+  <key id="edge_kind" for="edge" attr.name="edge_kind" attr.type="string"/>
+  <key id="confidence" for="edge" attr.name="confidence" attr.type="string"/>
+  <key id="confidence_label" for="edge" attr.name="confidence_label" attr.type="string"/>
+  <key id="origin" for="edge" attr.name="origin" attr.type="string"/>
+  <key id="edge_file_path" for="edge" attr.name="edge_file_path" attr.type="string"/>
+  <key id="edge_line" for="edge" attr.name="edge_line" attr.type="string"/>
+  <key id="cross_repo" for="edge" attr.name="cross_repo" attr.type="string"/>
+  <key id="edge_meta" for="edge" attr.name="edge_meta" attr.type="string"/>
+  <graph id="G" edgedefault="directed">
+    <node id="demo/a.go"><data key="name">a.go</data><data key="kind">file</data><data key="file_path">demo/a.go</data><data key="start_line">1</data><data key="end_line">60</data><data key="language">go</data><data key="repo_prefix">demo</data></node>
+    <node id="demo/b.go"><data key="name">b.go</data><data key="kind">file</data><data key="file_path">demo/b.go</data><data key="start_line">1</data><data key="end_line">20</data><data key="language">go</data><data key="repo_prefix">demo</data></node>
+    <node id="demo/ghost.go"><data key="name">ghost.go</data><data key="kind">file</data><data key="file_path">demo/ghost.go</data><data key="start_line">1</data><data key="end_line">5</data><data key="language">go</data><data key="repo_prefix">demo</data></node>
+    <node id="demo/ghost.go::Ghost"><data key="name">Ghost</data><data key="kind">function</data><data key="file_path">demo/ghost.go</data><data key="start_line">2</data><data key="end_line">4</data><data key="language">go</data><data key="repo_prefix">demo</data></node>
+    <node id="demo::pkg"><data key="name">demo</data><data key="kind">package</data><data key="language">go</data><data key="repo_prefix">demo</data></node>
+    <node id="demo/a.go::Server"><data key="name">Server</data><data key="kind">type</data><data key="file_path">demo/a.go</data><data key="start_line">2</data><data key="end_line">3</data><data key="language">go</data><data key="repo_prefix">demo</data><data key="node_meta">{&#34;type_flavor&#34;:&#34;struct&#34;,&#34;clone_sig&#34;:&#34;ignored&#34;}</data></node>
+    <node id="demo/a.go::Greeter"><data key="name">Greeter</data><data key="kind">type</data><data key="file_path">demo/a.go</data><data key="start_line">3</data><data key="end_line">4</data><data key="language">go</data><data key="repo_prefix">demo</data><data key="node_meta">{&#34;type_flavor&#34;:&#34;interface&#34;,&#34;clone_sig&#34;:&#34;ignored&#34;}</data></node>
+    <node id="demo/a.go::Trait"><data key="name">Trait</data><data key="kind">type</data><data key="file_path">demo/a.go</data><data key="start_line">4</data><data key="end_line">5</data><data key="language">go</data><data key="repo_prefix">demo</data><data key="node_meta">{&#34;type_flavor&#34;:&#34;trait&#34;,&#34;clone_sig&#34;:&#34;ignored&#34;}</data></node>
+    <node id="demo/a.go::Mode"><data key="name">Mode</data><data key="kind">type</data><data key="file_path">demo/a.go</data><data key="start_line">5</data><data key="end_line">6</data><data key="language">go</data><data key="repo_prefix">demo</data><data key="node_meta">{&#34;type_flavor&#34;:&#34;class&#34;,&#34;clone_sig&#34;:&#34;ignored&#34;}</data></node>
+    <node id="demo/a.go::Kind"><data key="name">Kind</data><data key="kind">type</data><data key="file_path">demo/a.go</data><data key="start_line">6</data><data key="end_line">7</data><data key="language">go</data><data key="repo_prefix">demo</data><data key="node_meta">{&#34;type_flavor&#34;:&#34;enum&#34;,&#34;clone_sig&#34;:&#34;ignored&#34;}</data></node>
+    <node id="demo/a.go::Alias"><data key="name">Alias</data><data key="kind">type</data><data key="file_path">demo/a.go</data><data key="start_line">7</data><data key="end_line">8</data><data key="language">go</data><data key="repo_prefix">demo</data><data key="node_meta">{&#34;type_flavor&#34;:&#34;type_alias&#34;,&#34;clone_sig&#34;:&#34;ignored&#34;}</data></node>
+    <node id="demo/a.go::Wrap"><data key="name">Wrap</data><data key="kind">type</data><data key="file_path">demo/a.go</data><data key="start_line">8</data><data key="end_line">9</data><data key="language">go</data><data key="repo_prefix">demo</data><data key="node_meta">{&#34;type_flavor&#34;:&#34;newtype&#34;,&#34;clone_sig&#34;:&#34;ignored&#34;}</data></node>
+    <node id="demo/a.go::Comp"><data key="name">Comp</data><data key="kind">type</data><data key="file_path">demo/a.go</data><data key="start_line">9</data><data key="end_line">10</data><data key="language">go</data><data key="repo_prefix">demo</data><data key="node_meta">{&#34;type_flavor&#34;:&#34;component&#34;,&#34;clone_sig&#34;:&#34;ignored&#34;}</data></node>
+    <node id="demo/a.go::Msg"><data key="name">Msg</data><data key="kind">type</data><data key="file_path">demo/a.go</data><data key="start_line">10</data><data key="end_line">11</data><data key="language">go</data><data key="repo_prefix">demo</data><data key="node_meta">{&#34;type_flavor&#34;:&#34;message&#34;,&#34;clone_sig&#34;:&#34;ignored&#34;}</data></node>
+    <node id="demo/a.go::Tbl"><data key="name">Tbl</data><data key="kind">type</data><data key="file_path">demo/a.go</data><data key="start_line">11</data><data key="end_line">12</data><data key="language">go</data><data key="repo_prefix">demo</data><data key="node_meta">{&#34;type_flavor&#34;:&#34;table&#34;,&#34;clone_sig&#34;:&#34;ignored&#34;}</data></node>
+    <node id="demo/a.go::Plain"><data key="name">Plain</data><data key="kind">type</data><data key="file_path">demo/a.go</data><data key="start_line">12</data><data key="end_line">13</data><data key="language">go</data><data key="repo_prefix">demo</data></node>
+    <node id="demo/a.go::Odd"><data key="name">Odd</data><data key="kind">type</data><data key="file_path">demo/a.go</data><data key="start_line">13</data><data key="end_line">14</data><data key="language">go</data><data key="repo_prefix">demo</data><data key="node_meta">{&#34;type_flavor&#34;:&#34;mystery&#34;,&#34;clone_sig&#34;:&#34;ignored&#34;}</data></node>
+    <node id="demo/a.go::Server.Start"><data key="name">Start</data><data key="kind">method</data><data key="file_path">demo/a.go</data><data key="start_line">20</data><data key="end_line">30</data><data key="language">go</data><data key="repo_prefix">demo</data><data key="node_meta">{&#34;visibility&#34;:&#34;public&#34;,&#34;signature&#34;:&#34;func (s *Server) Start()&#34;,&#34;search_qual_name&#34;:&#34;demo.Server.Start&#34;,&#34;doc&#34;:&#34;Start runs.&#34;}</data></node>
+    <node id="demo/a.go::run"><data key="name">run</data><data key="kind">function</data><data key="file_path">demo/a.go</data><data key="start_line">40</data><data key="end_line">50</data><data key="language">go</data><data key="repo_prefix">demo</data><data key="node_meta">{&#34;search_signature&#34;:&#34;func run(ctx)&#34;}</data></node>
+    <node id="demo/a.go::run#param:ctx"><data key="name">ctx</data><data key="kind">param</data><data key="file_path">demo/a.go</data><data key="start_line">40</data><data key="end_line">40</data><data key="language">go</data><data key="repo_prefix">demo</data></node>
+    <node id="demo/a.go::run#local:err@+5"><data key="name">err</data><data key="kind">local</data><data key="file_path">demo/a.go</data><data key="start_line">45</data><data key="end_line">45</data><data key="language">go</data><data key="repo_prefix">demo</data></node>
+    <node id="demo/a.go::run#local:out@+6"><data key="name">out</data><data key="kind">local</data><data key="file_path">demo/a.go</data><data key="start_line">46</data><data key="end_line">46</data><data key="language">go</data><data key="repo_prefix">demo</data></node>
+    <node id="demo/a.go::Deprecated"><data key="name">Deprecated</data><data key="kind">type</data><data key="file_path">demo/a.go</data><data key="start_line">55</data><data key="end_line">55</data><data key="language">go</data><data key="repo_prefix">demo</data><data key="node_meta">{&#34;type_flavor&#34;:&#34;annotation&#34;}</data></node>
+    <node id="demo/a.go::notes"><data key="name">notes</data><data key="kind">doc</data><data key="file_path">demo/a.go</data><data key="start_line">58</data><data key="end_line">59</data><data key="language">go</data><data key="repo_prefix">demo</data></node>
+    <node id="demo/b.go::helper"><data key="name">helper</data><data key="kind">function</data><data key="file_path">demo/b.go</data><data key="start_line">5</data><data key="end_line">9</data><data key="language">go</data><data key="repo_prefix">demo</data></node>
+    <node id="demo/b.go::Tail"><data key="name">Tail</data><data key="kind">column</data><data key="language">go</data><data key="repo_prefix">demo</data></node>
+    <node id="demo::builtin::go::append"><data key="name">append</data><data key="kind">builtin</data><data key="language">go</data><data key="repo_prefix">demo</data></node>
+    <node id="other/x.go::X"><data key="name">X</data><data key="kind">function</data><data key="file_path">other/x.go</data><data key="start_line">1</data><data key="end_line">2</data><data key="language">go</data><data key="repo_prefix">other</data></node>
+    <node id="unresolved::log"><data key="name">log</data><data key="kind">unresolved</data></node>
+    <node id="unresolved::Parent"><data key="name">Parent</data><data key="kind">unresolved</data></node>
+    <node id="external::fmt"><data key="name">fmt</data><data key="kind">external</data></node>
+    <edge source="demo/a.go" target="demo/a.go::Server"><data key="edge_kind">defines</data><data key="edge_line">2</data></edge>
+    <edge source="demo/a.go" target="demo/a.go::Server.Start"><data key="edge_kind">defines</data><data key="edge_line">20</data></edge>
+    <edge source="demo/a.go::Server.Start" target="demo/a.go::Server"><data key="edge_kind">member_of</data><data key="edge_line">20</data></edge>
+    <edge source="demo/a.go" target="demo/a.go::run"><data key="edge_kind">defines</data><data key="edge_line">40</data></edge>
+    <edge source="demo/a.go::run#param:ctx" target="demo/a.go::run"><data key="edge_kind">param_of</data><data key="edge_line">40</data></edge>
+    <edge source="demo/a.go::run" target="demo/a.go::Server.Start"><data key="edge_kind">calls</data><data key="confidence">0.9</data><data key="origin">resolver</data><data key="edge_file_path">demo/a.go</data><data key="edge_line">42</data><data key="cross_repo">false</data><data key="surprise">ignored</data></edge>
+    <edge source="demo/a.go::run" target="demo/a.go::Server.Start"><data key="edge_kind">calls</data><data key="confidence">0.9</data><data key="origin">resolver</data><data key="edge_file_path">demo/a.go</data><data key="edge_line">42</data></edge>
+    <edge source="demo/a.go::run" target="demo/a.go::Server.Start"><data key="edge_kind">calls</data><data key="confidence">0.9</data><data key="origin">resolver</data><data key="edge_file_path">demo/a.go</data><data key="edge_line">42</data></edge>
+    <edge source="demo/a.go::run" target="demo/b.go::helper"><data key="edge_kind">calls</data><data key="edge_file_path">demo/b.go</data><data key="edge_line">43</data></edge>
+    <edge source="demo/a.go::run" target="unresolved::log"><data key="edge_kind">calls</data><data key="edge_file_path">demo/a.go</data><data key="edge_line">44</data></edge>
+    <edge source="demo/a.go::run" target="external::fmt"><data key="edge_kind">imports</data><data key="edge_file_path">demo/a.go</data><data key="edge_line">3</data></edge>
+    <edge source="demo/a.go::run" target="unresolved::Parent"><data key="edge_kind">member_of</data><data key="edge_file_path">demo/a.go</data><data key="edge_line">1</data></edge>
+    <edge source="unresolved::log" target="demo/a.go::run"><data key="edge_kind">calls</data><data key="edge_file_path">demo/a.go</data><data key="edge_line">1</data></edge>
+    <edge source="demo/a.go::run" target="demo/a.go::Deprecated"><data key="edge_kind">annotated</data><data key="edge_file_path">demo/a.go</data><data key="edge_line">40</data></edge>
+    <edge source="demo/a.go::run#local:err@+5" target="demo/a.go::run#local:out@+6"><data key="edge_kind">value_flow</data><data key="confidence">2.0</data><data key="edge_file_path">demo/a.go</data><data key="edge_line">46</data></edge>
+    <edge source="demo/a.go::run" target="demo/a.go::run#local:err@+5"><data key="edge_kind">writes</data><data key="edge_file_path">demo/a.go</data><data key="edge_line">45</data></edge>
+    <edge source="demo/a.go::run" target="demo/a.go::Server"><data key="edge_kind">typed_as</data></edge>
+    <edge source="demo/a.go::run" target="demo/a.go::Greeter"><data key="edge_kind">recvs</data><data key="edge_file_path">demo/a.go</data><data key="edge_line">47</data></edge>
+    <edge source="demo/a.go::run" target="demo::builtin::go::append"><data key="edge_kind">calls</data><data key="edge_file_path">demo/a.go</data><data key="edge_line">48</data></edge>
+    <edge source="demo/a.go::run" target="demo/a.go::Mode"><data key="edge_kind">accesses_field</data><data key="edge_file_path">demo/a.go</data><data key="edge_line">49</data></edge>
+    <edge source="demo/a.go::run" target="demo/a.go::notes"><data key="edge_kind">references</data><data key="edge_file_path">demo/a.go</data><data key="edge_line">50</data></edge>
+    <edge source="demo/a.go::run" target="demo/ghost.go::Ghost"><data key="edge_kind">calls</data><data key="edge_file_path">demo/a.go</data><data key="edge_line">51</data></edge>
+    <edge source="demo/a.go::run" target="other/x.go::X"><data key="edge_kind">calls</data><data key="edge_file_path">demo/a.go</data><data key="edge_line">52</data></edge>
+    <edge source="demo/a.go::run" target="demo/missing::Z"><data key="edge_kind">calls</data><data key="edge_file_path">demo/a.go</data><data key="edge_line">53</data></edge>
+    <edge source="demo/a.go" target="demo/a.go::run"><data key="edge_kind">defines</data><data key="edge_line">45</data></edge>
+    <edge source="demo/a.go::Server.Start" target="demo/a.go::Greeter"><data key="edge_kind">member_of</data><data key="edge_line">21</data></edge>
+    <edge source="demo/a.go" target="demo/a.go::Plain"><data key="edge_kind">defines</data><data key="edge_line">50</data></edge>
+    <edge source="demo/a.go::Plain" target="demo/ghost.go::Ghost"><data key="edge_kind">member_of</data><data key="edge_line">50</data></edge>
+  </graph>
+</graphml>

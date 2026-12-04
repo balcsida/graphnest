@@ -77,6 +77,8 @@ func publishArtifact(ctx context.Context, env Environment, stderr io.Writer, req
 		return nil, nil, fmt.Errorf("the server indexes %s but the artifact is for %s; run CodeGraph on a checkout of %s and import again", summary.IndexedSHA, req.Commit, summary.IndexedSHA)
 	case !permitted:
 		return nil, nil, fmt.Errorf("this token may not publish to repository %d; %s", req.RepositoryID, grantHint)
+	case status.Publication.MaxUploadBytes > 0 && int64(len(req.Data)) > status.Publication.MaxUploadBytes:
+		return nil, nil, fmt.Errorf("the artifact is %d bytes, but the server accepts at most %d", len(req.Data), status.Publication.MaxUploadBytes)
 	case req.ExpectedGeneration != nil && *req.ExpectedGeneration != observed:
 		return nil, nil, fmt.Errorf("the active published generation is %d, not %d; read the status again before publishing", observed, *req.ExpectedGeneration)
 	case active != nil && active.Producer != req.Producer && !req.ReplaceProducer:

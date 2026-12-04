@@ -77,7 +77,7 @@ superseded design decisions.
 | REST API | `/v1/...` | Bearer token or, where supported, same-origin browser session |
 | Streamable HTTP MCP | `/mcp` | Bearer API token, or an OAuth access token obtained through the built-in authorization server |
 | Stdio MCP proxy | `graphnest-mcp` | Uses `GRAPHNEST_SERVER_URL` and `GRAPHNEST_TOKEN` |
-| Command-line tool | `graphnest` (`login`, `logout`, `graph import codegraph`, `graph status`) | Uses `GRAPHNEST_SERVER_URL` and `GRAPHNEST_TOKEN`, `GRAPHNEST_TOKEN_FILE` or a browser sign-in with `graphnest login`; offline for a dry run |
+| Command-line tool | `graphnest` (`login`, `logout`, `graph import codegraph`, `graph import gortex`, `graph status`) | Uses `GRAPHNEST_SERVER_URL` and `GRAPHNEST_TOKEN`, `GRAPHNEST_TOKEN_FILE` or a browser sign-in with `graphnest login`; offline for a dry run |
 | Health and observability | `/healthz`, `/readyz`, `/metrics` | Intended for deployment health checks and monitoring |
 
 REST routes accept exactly one bearer credential or browser session; mixed credentials are rejected. MCP remains bearer-only; with `GRAPHNEST_MCP_OAUTH=true` MCP clients obtain that bearer token themselves through OAuth 2.1 (see [Operations](docs/operations.md#mcp-oauth-authorization-server)).
@@ -256,6 +256,7 @@ The `graphnest` command reads an existing [CodeGraph](https://github.com/colbymc
 go build ./cmd/graphnest
 ./graphnest graph import codegraph --dry-run --repo . --repository-id 101
 ./graphnest graph import codegraph --output graph.pb --repo . --repository-id 101
+./graphnest graph import gortex --dry-run --export graph.graphml --repo . --repository-id 101   # a `gortex export --format graphml` file; see docs/operations.md
 ```
 
 The dry run prints one JSON document on stdout: the index path, schema and producer version, the commit (`git rev-parse HEAD` in `--repo`, or `--commit`), counts by node and edge kind, unresolved-reference and extraction-error diagnostics, the artifact size and content hash, a `freshness` block, and `published: false`. Diagnostics go to stderr; the exit code is 0, 1 for a failed import and 2 for a usage error.

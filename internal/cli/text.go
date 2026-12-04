@@ -67,7 +67,10 @@ func formatUploadReport(r uploadReport) string {
 }
 
 func writeIndexBlock(b *strings.Builder, index indexReport) {
-	fmt.Fprintf(b, "Index\n  path: %s\n  producer: %s %s\n  schema version: %d\n", index.Path, index.Producer.Name, index.Producer.Version, index.SchemaVersion)
+	fmt.Fprintf(b, "Index\n  path: %s\n  producer: %s %s\n", index.Path, index.Producer.Name, index.Producer.Version)
+	if index.SchemaVersion != 0 {
+		fmt.Fprintf(b, "  schema version: %d\n", index.SchemaVersion)
+	}
 	if index.Producer.Configuration != "" {
 		fmt.Fprintf(b, "  configuration: %s\n", index.Producer.Configuration)
 	}
