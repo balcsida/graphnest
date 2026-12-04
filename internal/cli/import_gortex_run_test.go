@@ -305,20 +305,50 @@ func TestGortexCheckoutNotFound(t *testing.T) {
 		"git fails": func() ([]byte, error) { return nil, errors.New("not a git repository") },
 		"no output": func() ([]byte, error) { return []byte("\n"), nil },
 	} {
-		for mode, extra := range map[string][]string{"run": nil, "file": {"--export", gortexExport}} {
-			g := &fakeGortex{t: t, repos: reposJSON(root)}
-			env := runEnv(g, sha, "", root)
-			inner := env.Git
-			env.Git = func(ctx context.Context, dir string, args ...string) ([]byte, error) {
-				if args[0] == "rev-parse" && len(args) > 1 && args[1] == "--show-toplevel" {
-					return git()
-				}
-				return inner(ctx, dir, args...)
+		g := &fakeGortex{t: t, repos: reposJSON(root)}
+		env := runEnv(g, sha, "", root)
+		inner := env.Git
+		env.Git = func(ctx context.Context, dir string, args ...string) ([]byte, error) {
+			if args[0] == "rev-parse" && len(args) > 1 && args[1] == "--show-toplevel" {
+				return git()
 			}
-			code, _, stderr := run(t, env, runArgs(root, append(extra, "--prefix", "demo")...)...)
-			if code != 1 || !strings.Contains(stderr, "cannot find the git checkout") || strings.Contains(stderr, "%!") || len(g.calls) != 0 {
-				t.Errorf("%s/%s: code %d stderr %q calls %q", name, mode, code, stderr, g.calls)
+			return inner(ctx, dir, args...)
+		}
+		code, _, stderr := run(t, env, runArgs(root, "--prefix", "demo")...)
+		if code != 1 || !strings.Contains(stderr, "cannot find the git checkout") || strings.Contains(stderr, "%!") || len(g.calls) != 0 {
+			t.Errorf("%s: code %d stderr %q calls %q", name, code, stderr, g.calls)
+		}
+	}
+}
+
+// A bare repository has no top level, yet rev-parse HEAD and git archive work there.
+func TestGortexExportFileKeepsRepoWithoutCheckout(t *testing.T) {
+	bare := t.TempDir()
+	for name, git := range map[string]func() ([]byte, error){
+		"git fails": func() ([]byte, error) { return nil, errors.New("this operation must be run in a work tree") },
+		"no output": func() ([]byte, error) { return []byte("\n"), nil },
+	} {
+		base := gortexEnv(sha, "")
+		inner := base.Git
+		base.Git = func(ctx context.Context, dir string, args ...string) ([]byte, error) {
+			if args[0] == "rev-parse" && len(args) > 1 && args[1] == "--show-toplevel" {
+				return git()
 			}
+			return inner(ctx, dir, args...)
+		}
+		env, dirs := recordingEnv(base)
+		if code, _, stderr := run(t, env, gortexArgs("--dry-run", "--commit", sha, "--repo", bare)...); code != 0 || stderr != "" {
+			t.Fatalf("%s: code %d stderr %q", name, code, stderr)
+		}
+		archived := false
+		for _, d := range *dirs {
+			archived = archived || d == bare
+			if d != bare {
+				t.Fatalf("%s: directories %q: only %s may be used", name, *dirs, bare)
+			}
+		}
+		if !archived {
+			t.Fatalf("%s: nothing ran in %s", name, bare)
 		}
 	}
 }

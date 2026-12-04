@@ -96,15 +96,20 @@ func runImportGortex(ctx context.Context, args []string, env Environment, stdout
 	ctx, cancel := context.WithTimeout(ctx, *timeout)
 	defer cancel()
 	// git archive of a subdirectory would hold only that subtree, so every later step uses the checkout root.
+	// A bare repository has no top level; an export file needs none, so there --repo stays as given.
 	top, err := env.Git(ctx, *repo, "rev-parse", "--show-toplevel")
 	root := strings.TrimSpace(string(top))
-	if err != nil {
-		return fmt.Errorf("cannot find the git checkout of %s: %w", *repo, err)
+	if *export == "" {
+		if err != nil {
+			return fmt.Errorf("cannot find the git checkout of %s: %w", *repo, err)
+		}
+		if root == "" {
+			return fmt.Errorf("cannot find the git checkout of %s", *repo)
+		}
 	}
-	if root == "" {
-		return fmt.Errorf("cannot find the git checkout of %s", *repo)
+	if err == nil && root != "" {
+		*repo = root
 	}
-	*repo = root
 	headOut, headErr := env.Git(ctx, *repo, "rev-parse", "HEAD")
 	head := strings.TrimSpace(string(headOut))
 	if *commit == "" {
