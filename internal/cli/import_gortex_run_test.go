@@ -566,8 +566,14 @@ func TestStartGortexFailureCarriesStandardError(t *testing.T) {
 	useHelper(t, "fail")
 	stream := startHelper(context.Background(), t)
 	io.Copy(io.Discard, stream)
-	if err := stream.Close(); err == nil || !strings.Contains(err.Error(), "Error: it broke") {
+	err := stream.Close()
+	if err == nil || !strings.Contains(err.Error(), "Error: it broke") {
 		t.Fatalf("%v", err)
+	}
+	// The exit status must survive next to the text: the exit-4 hint is chosen from it.
+	var exit *exec.ExitError
+	if !errors.As(err, &exit) || exit.ExitCode() != 3 || firstLine(err.Error()) != "Error: it broke" {
+		t.Fatalf("exit status or first line lost: %v", err)
 	}
 }
 
@@ -575,8 +581,8 @@ func TestStartGortexBoundsStandardError(t *testing.T) {
 	useHelper(t, "noisy")
 	stream := startHelper(context.Background(), t)
 	io.Copy(io.Discard, stream)
-	if err := stream.Close(); err == nil || len(err.Error()) != 4096 {
-		t.Fatalf("%v", err)
+	if err := stream.Close(); err == nil || err.Error() != strings.Repeat("x", 4096)+"\nexit status 1" {
+		t.Fatalf("want 4096 bytes of standard error and the exit status, got %.60v", err)
 	}
 }
 

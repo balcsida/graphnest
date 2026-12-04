@@ -105,12 +105,12 @@ type gortexProcess struct {
 	stderr *stderrTail
 }
 
-// Close waits for the process; a failure carries the captured standard error, or the exit status when there is none.
+// Close waits for the process; a failure carries the captured standard error ahead of the exit status it wraps.
 func (p *gortexProcess) Close() error {
 	p.ReadCloser.Close()
 	err := p.cmd.Wait()
-	if err != nil && strings.TrimSpace(p.stderr.buf.String()) != "" {
-		return errors.New(p.stderr.buf.String())
+	if text := strings.TrimSpace(p.stderr.buf.String()); err != nil && text != "" {
+		return fmt.Errorf("%s\n%w", text, err)
 	}
 	return err
 }
