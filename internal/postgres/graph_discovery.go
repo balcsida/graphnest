@@ -26,9 +26,10 @@ func writeGraphDiscovery(ctx context.Context, tx pgx.Tx, id int64, a *graphv2.Ar
 	for _, f := range a.Files {
 		files[f.Path] = f
 	}
-	usageKinds := map[graphv2.EdgeKind]bool{}
+	usageKinds, flowKinds := map[graphv2.EdgeKind]bool{}, map[graphv2.EdgeKind]bool{}
 	for _, r := range graphartifact.Relationships() {
-		usageKinds[r.WireKind()] = r.Name != "contains" && r.Name != "imports" && r.Name != "exports"
+		usageKinds[r.WireKind()] = r.Name != "contains" && r.Name != "imports" && r.Name != "exports" && !r.Flow
+		flowKinds[r.WireKind()] = r.Flow
 	}
 	for _, e := range a.Edges {
 		if usageKinds[e.Kind] {
@@ -47,7 +48,7 @@ func writeGraphDiscovery(ctx context.Context, tx pgx.Tx, id int64, a *graphv2.Ar
 	for _, n := range a.Nodes {
 		path := n.GetPath()
 		paths[n.Occurrence] = path
-		if path == "" || slices.Contains([]string{"file", "import", "export", "parameter"}, n.Kind) {
+		if path == "" || slices.Contains([]string{"file", "import", "export", "parameter"}, n.Kind) || graphartifact.AuxiliaryNodeKind(n.Kind) {
 			continue
 		}
 		counts := declarations[path]
@@ -65,12 +66,19 @@ func writeGraphDiscovery(ctx context.Context, tx pgx.Tx, id int64, a *graphv2.Ar
 		if counts := declarations[source]; counts != nil && (e.Kind == graphv2.EdgeKind_EDGE_KIND_CALLS || e.Kind == graphv2.EdgeKind_EDGE_KIND_INSTANTIATES) {
 			counts.behavior = true
 		}
-		if source != "" && target != "" && source != target && declarations[target] != nil {
+		if source != "" && target != "" && source != target && declarations[target] != nil && !flowKinds[e.Kind] {
 			declarations[target].incoming = true
 		}
 	}
-	_, err := tx.CopyFrom(ctx, pgx.Identifier{"graph_v2_discovery"}, []string{"upload_id", "occurrence_key", "name", "qualified_name", "signature", "documentation", "path", "language", "kind", "name_document", "qualified_document", "signature_document", "documentation_document", "path_document", "grams", "usage_count", "generated", "ambient", "test_file", "original_name", "original_qualified_name", "folded_name", "name_size", "selector_grams", "segments"}, pgx.CopyFromSlice(len(a.Nodes), func(i int) ([]any, error) {
-		n := a.Nodes[i]
+	// Dataflow anchors get no discovery row, so no search over the table sees them.
+	nodes := make([]*graphv2.Node, 0, len(a.Nodes))
+	for _, n := range a.Nodes {
+		if !graphartifact.AuxiliaryNodeKind(n.Kind) {
+			nodes = append(nodes, n)
+		}
+	}
+	_, err := tx.CopyFrom(ctx, pgx.Identifier{"graph_v2_discovery"}, []string{"upload_id", "occurrence_key", "name", "qualified_name", "signature", "documentation", "path", "language", "kind", "name_document", "qualified_document", "signature_document", "documentation_document", "path_document", "grams", "usage_count", "generated", "ambient", "test_file", "original_name", "original_qualified_name", "folded_name", "name_size", "selector_grams", "segments"}, pgx.CopyFromSlice(len(nodes), func(i int) ([]any, error) {
+		n := nodes[i]
 		values := []string{n.Name, n.QualifiedName, n.GetSignature(), n.GetDocumentation(), n.GetPath()}
 		docs := make([]string, len(values))
 		for j, v := range values {

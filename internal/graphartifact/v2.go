@@ -173,7 +173,7 @@ func (b *v2Budget) wire(data []byte, d protoreflect.MessageDescriptor) bool {
 				}
 				switch f.Kind() {
 				case protoreflect.EnumKind:
-					if v < 1 || v > 13 {
+					if v < 1 || v > uint64(len(relationships)) {
 						return false
 					}
 				case protoreflect.Int32Kind:

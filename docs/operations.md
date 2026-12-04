@@ -596,6 +596,141 @@ server's `indexed_sha` with HEAD and reports whether the token may publish. It
 never installs, indexes or writes anything, and never prints the token. Run it
 before the first import and whenever an import is refused.
 
+### Importing a Gortex export
+
+`graphnest graph import gortex` converts the GraphML that
+[Gortex](https://gortex.dev) writes into the v2 artifact and publishes it the
+same way as `graph import codegraph`: same report, preflight and retry. The
+flags are the same except that `--export` and `--prefix` replace `--index`.
+Take the export from a clean checkout of the commit GraphNest has indexed:
+
+```sh
+gortex export . --format graphml --repo NAME --require-fresh > graph.graphml
+graphnest graph import gortex --dry-run --export graph.graphml --repo /path/to/checkout --repository-id 101
+graphnest graph import gortex --export graph.graphml --repo /path/to/checkout --repository-id 101
+```
+
+`--export -` reads standard input. `--prefix NAME` selects one repository of an
+export by `repo_prefix`; without it the only prefix is used, and several
+prefixes fail with a list. Nodes and edges of other prefixes are ignored and
+counted. `--producer-version` records the Gortex version, which the GraphML
+does not carry (default `unknown`). The producer is `gortex`, configuration
+`graphml`. The file is streamed.
+
+The reader repairs the unescaped double quotes and `<` that Gortex 0.64 writes
+in node, source and target ids (such as `CMD ["server"]`); a bare `&` goes to a
+lenient XML decoder. It fails, naming the line, on an `<edge` tag with more
+than one ` source="` or ` target="`, because the ids cannot be told apart.
+
+**Freshness.** An export carries no file hashes, so content is not compared.
+The import checks that `HEAD` of `--repo` is `--commit` (default `HEAD`) and
+that no tracked file is modified or staged; otherwise the status is `stale` and
+nothing is written or published and the command exits non-zero. A dry run
+prints the report with status `stale` and exits 0. Nodes
+whose path is not in the commit, such as untracked files Gortex indexed, are
+dropped with their edges and listed under `not_in_commit`. A `fresh` status
+means only that; the export must come from this checkout with a fresh index.
+
+**Nodes.** Each Gortex `file` node whose path is in the commit also becomes a
+`File` with the SHA-256 of the blob at the commit.
+
+| Gortex kind | Artifact kind |
+| --- | --- |
+| file, module, function, method, closure, interface, variable, constant, field, local, import, enum_member, builtin, table, column | same name |
+| package | namespace |
+| param | parameter |
+| generic_param | type_parameter |
+| type | by `type_flavor`: struct, class, interface, trait, enum, type_alias, component keep their name; newtype -> type_alias; message, table -> struct; other or absent -> class |
+| unresolved, external | not nodes: unresolved references |
+| any other kind (doc, string, image, fixture, migration, config_key, ...) | dropped |
+
+`source_id` is the Gortex node id; `occurrence` is the first 24 hex characters
+of a SHA-256 of it (full ids would push a repository the size of this one past
+the 64 MiB upload limit), and a collision fails the import. `qualified_name`
+is `search_qual_name`, `signature` is `signature` or else `search_signature`,
+`documentation` is `doc`, `visibility` is verbatim, and the location holds
+zero-based start and end lines.
+
+**Relationships.**
+
+| Gortex kind | Artifact relationship |
+| --- | --- |
+| contains, defines | contains |
+| member_of, param_of | contains, reversed (Gortex points child -> parent) |
+| annotated | decorates, reversed (Gortex points symbol -> annotation) |
+| imports, references, calls, extends, implements, returns, instantiates, overrides | same name |
+| re_exports | exports |
+| typed_as | type_of |
+| recvs | receives |
+| renders_child | renders |
+| reads_col, writes_col | reads_column, writes_column |
+| reads, writes, captures, throws, spawns, sends, tests, composes, aliases, queries, arg_of, returns_to, value_flow | same name |
+| any other kind (accesses_field, similar_to, co_change, provides, consumes, depends_on, ...) | dropped |
+
+Edge and unresolved-reference `occurrence` is the first 24 hex characters of a
+hash of kind, source, target or name, and line, followed by `:` and an ordinal
+among facts with the same hash, assigned after a deterministic sort, so it does
+not depend on input order. `origin` becomes `provenance`. The location path is
+set only when the edge's file differs from its source node's file.
+
+**Origin and confidence.** An edge whose `origin` is `speculative` is dropped,
+also when its target is an `unresolved` or `external` stub, and counted as
+`edge origin speculative`: Gortex hides that tier of best-guess dynamic-dispatch
+edges unless the caller opts in. A numeric `confidence` is kept when it lies
+within 0..1. An edge without one (or with one outside 0..1) gets the score
+Gortex gives its provenance tier (`EdgeTierScore` in Gortex's
+`internal/graph/edge.go`), by `origin` and, when the origin is absent or not in
+the table, by the Gortex edge kind:
+
+| `origin` | confidence |
+| --- | --- |
+| lsp_resolved | 1 |
+| lsp_dispatch | 0.95 |
+| ast_resolved | 0.9 |
+| ast_inferred | 0.7 |
+| text_matched | 0.4 |
+| absent or unknown, kind value_flow | 0.85 |
+| absent or unknown, kind arg_of or returns_to | 0.7 |
+| absent or unknown, any other kind | 0.5 |
+
+Edges that map to `contains` and `imports` are certain by construction and keep
+no confidence, so no `min_confidence` filter cuts the containment tree or the
+import list. Unresolved references carry no confidence.
+
+An edge Gortex resolved by name only has confidence 0.5 or lower. A
+`min_confidence` of 0.7 on file dependencies, impact and module aggregation
+keeps what Gortex resolved from syntax or its language servers and drops
+name-only matches. Gortex's language-server tier arrives after its first index,
+so an export taken right after indexing has few `lsp_resolved` edges.
+
+**Unresolved references.** An edge to an `unresolved` or `external` stub becomes
+an unresolved reference of the source node, named after the stub and typed
+with the relationship above. One from a stub or a dropped node, with a
+reversed kind, or with an invalid name is dropped.
+
+**Dropped facts.** `diagnostics.dropped` lists each reason with its count: node
+kinds, edge kinds, edges with a dropped endpoint, nodes not in the commit,
+other prefixes, and the rest of the rules above. A node whose id or name is too
+long for the artifact is dropped. An optional attribute that is too long
+(qualified name, signature, visibility, documentation, language, origin) or a
+confidence or edge path that cannot be represented is left out of the kept
+item, and its reason starts with `attribute omitted:`. `unresolved` and
+`external` stubs that no edge references are ignored without a count.
+`accesses_field` is dropped because Gortex derives it from `reads` and
+`writes`. Containment stays a tree: every node has at most one
+`contains` parent. Repeats of one parent and child (Gortex writes one `defines`
+per redeclaration) collapse into the edge with the smallest line. With several
+distinct parents the one kept is a non-file parent over a file, then the
+smallest source occurrence, so the choice does not depend on input order. The
+file's edge is skipped only when the other parent is kept; every edge removed is
+counted.
+
+**Limits.** Gortex records lines only, so locations have no columns. Nodes and
+edges carry no metadata extensions: the 4 MiB metadata budget of an artifact
+cannot hold per-node metadata at this scale. A repository has one published
+generation, so a Gortex graph replaces a CodeGraph one only with
+`--replace-producer`.
+
 ## Web console
 
 `graphnest-server` serves the browser console at `/`, `/repositories`,

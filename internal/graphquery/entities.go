@@ -298,7 +298,7 @@ func (service *Service) Traverse(ctx context.Context, request graphprotocol.Trav
 	if len(relations) == 0 {
 		relations = []string{"calls"}
 	}
-	if len(relations) > 13 {
+	if len(relations) > len(graphartifact.Relationships()) {
 		return graphprotocol.TraverseResponse{}, ErrInvalidRequest
 	}
 	seenRelations := map[string]bool{}

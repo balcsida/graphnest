@@ -205,6 +205,26 @@ expected-generation checks. Rolling back to an old binary requires draining,
 removing incompatible generations, and verifying its queries and writes against
 the retained schema; it is not guaranteed merely by reverting a binary.
 
+## Flow relationships and auxiliary nodes
+
+Relationships flagged `Flow` in the registry (`arg_of`, `returns_to`,
+`value_flow`) point from where a value comes from to where it goes. Queries that
+read an edge as "source depends on target" filter them by passing the registry's
+flow kinds as a `kind<>all(...)` parameter next to the existing `contains`
+predicate; the `(upload_id, source_key|target_key, kind, ...)` indexes are
+unchanged and plans keep using them. Nodes of the auxiliary kinds `local`,
+`closure`, `type_parameter` and `builtin` get no `graph_v2_discovery` row. Symbol
+search, entity selectors that give neither an occurrence, a name nor an auxiliary
+kind (a path or a non-auxiliary kind alone), exported-symbol listings,
+declaration counts, ambient classification and the top depended-on ranking skip
+them. They remain in `graph_v2_nodes` and are returned by occurrence lookup, by
+an exact-name or qualified-name entity selector, by an entity selector that names
+an auxiliary kind, and as endpoints of neighbor listings.
+
+Raw statistics do not skip them: the node count and the counts by kind in
+`AggregateStats`, and the fan-in and fan-out degree counts, include auxiliary
+nodes and flow edges.
+
 ## Retention of retired generations
 
 A retired generation (`active = false`, `retired_at` set) is deleted by the

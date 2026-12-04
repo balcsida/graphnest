@@ -326,7 +326,7 @@ func (service *Service) FileNodes(ctx context.Context, request graphprotocol.Fil
 }
 
 func relationKinds(values []string) ([]int16, error) {
-	if len(values) > 13 {
+	if len(values) > len(graphartifact.Relationships()) {
 		return nil, ErrInvalidRequest
 	}
 	result := make([]int16, 0, len(values))
@@ -354,6 +354,9 @@ func (service *Service) ModuleAggregation(ctx context.Context, request graphprot
 	if err != nil {
 		return graphprotocol.ModuleAggregationResponse{}, err
 	}
+	// Module coupling reads an edge as "source depends on target"; flow
+	// relationships point the other way, so naming one yields no links.
+	kinds = slices.DeleteFunc(kinds, func(kind int16) bool { return slices.Contains(graphartifact.FlowKinds(), kind) })
 	pairKinds, err := relationKinds(request.PairKinds)
 	if err != nil {
 		return graphprotocol.ModuleAggregationResponse{}, err

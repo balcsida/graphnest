@@ -52,9 +52,14 @@ a rolling band bounds each comparison's memory, and the same request deadline
 bounds the operation. Returned matches identify fuzzy evidence and edit distance.
 No PostgreSQL extension or production Node/CodeGraph process is required.
 
+Nodes of the auxiliary kinds `local`, `closure`, `type_parameter` and `builtin`
+anchor dataflow edges and have no discovery row, so no search finds them; they stay
+reachable by occurrence and as edge endpoints. Name-addressed symbol search skips
+them too.
+
 Ranking uses original-generation usage counts for calls, references, inheritance,
-implementation and other usage relationships; containment/import/export edges do
-not corroborate isolated weak symbols. Generated files have a 0.3 multiplier,
+implementation and other usage relationships; containment/import/export edges and
+flow relationships do not corroborate isolated weak symbols. Generated files have a 0.3 multiplier,
 test/peripheral paths 0.5, and structurally ambient declarations 0.5. Generated
 and ambient penalties use the stronger value once; the test penalty is separate.
 Configured deprioritization dampens exact-name bonuses as well as rank. Explicit
@@ -76,8 +81,10 @@ A present file is ambient only when its persisted file metadata reports no
 extraction errors, it has at least one declaration, every declaration kind is
 `interface`, `type_alias`, `enum`, `enum_member`, or `namespace`, it originates
 no `calls` or `instantiates` edge, and no node in another file has an incoming
-edge to it. File/import/export/parameter nodes are bookkeeping and do not
-establish or disqualify ambient declarations. The check is limited to stored
+edge to it. File/import/export/parameter nodes and the auxiliary kinds `local`, `closure`,
+`type_parameter` and `builtin` are bookkeeping and do not establish or
+disqualify ambient declarations. Incoming edges that are flow relationships do
+not count. The check is limited to stored
 artifact file, node, and edge facts; it does not claim runtime, analyzer, or
 language-service coverage.
 
@@ -240,7 +247,11 @@ broader language/configuration parity are not claimed here.
 `graphquery.Service.RelevantContext` composes the existing `Discover`, `Entities`,
 `Traverse`, and generation-validation operations. Defaults match the pinned
 CodeGraph task operation: search limit 3, traversal depth 1, maximum 20 nodes,
-minimum score 0.3, all relationship kinds, and the high-value declaration kinds.
+minimum score 0.3, all non-flow relationship kinds, and the high-value declaration kinds.
+Naming `edge_kinds` explicitly accepts any registry relationship, including the flow
+ones (`arg_of`, `returns_to`, `value_flow`), and the list may be as long as the registry.
+The default edge budget is thirteen per allowed node, a fixed figure that does not grow
+with the registry.
 Pointer-valued options preserve omitted versus explicit zero or empty lists.
 Expansion is bounded in both directions; explicit edge filters apply to BFS while
 bounded hierarchy expansion and evidence recovery may retain other relationships

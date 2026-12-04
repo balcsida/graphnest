@@ -25,20 +25,37 @@ const (
 type EdgeKind int32
 
 const (
-	EdgeKind_EDGE_KIND_UNSPECIFIED  EdgeKind = 0
-	EdgeKind_EDGE_KIND_CONTAINS     EdgeKind = 1
-	EdgeKind_EDGE_KIND_IMPORTS      EdgeKind = 2
-	EdgeKind_EDGE_KIND_REFERENCES   EdgeKind = 3
-	EdgeKind_EDGE_KIND_CALLS        EdgeKind = 4
-	EdgeKind_EDGE_KIND_EXTENDS      EdgeKind = 5
-	EdgeKind_EDGE_KIND_IMPLEMENTS   EdgeKind = 6
-	EdgeKind_EDGE_KIND_EXPORTS      EdgeKind = 7
-	EdgeKind_EDGE_KIND_TYPE_OF      EdgeKind = 8
-	EdgeKind_EDGE_KIND_RETURNS      EdgeKind = 9
-	EdgeKind_EDGE_KIND_INSTANTIATES EdgeKind = 10
-	EdgeKind_EDGE_KIND_OVERRIDES    EdgeKind = 11
-	EdgeKind_EDGE_KIND_DECORATES    EdgeKind = 12
-	EdgeKind_EDGE_KIND_NAVIGATES    EdgeKind = 13
+	EdgeKind_EDGE_KIND_UNSPECIFIED   EdgeKind = 0
+	EdgeKind_EDGE_KIND_CONTAINS      EdgeKind = 1
+	EdgeKind_EDGE_KIND_IMPORTS       EdgeKind = 2
+	EdgeKind_EDGE_KIND_REFERENCES    EdgeKind = 3
+	EdgeKind_EDGE_KIND_CALLS         EdgeKind = 4
+	EdgeKind_EDGE_KIND_EXTENDS       EdgeKind = 5
+	EdgeKind_EDGE_KIND_IMPLEMENTS    EdgeKind = 6
+	EdgeKind_EDGE_KIND_EXPORTS       EdgeKind = 7
+	EdgeKind_EDGE_KIND_TYPE_OF       EdgeKind = 8
+	EdgeKind_EDGE_KIND_RETURNS       EdgeKind = 9
+	EdgeKind_EDGE_KIND_INSTANTIATES  EdgeKind = 10
+	EdgeKind_EDGE_KIND_OVERRIDES     EdgeKind = 11
+	EdgeKind_EDGE_KIND_DECORATES     EdgeKind = 12
+	EdgeKind_EDGE_KIND_NAVIGATES     EdgeKind = 13
+	EdgeKind_EDGE_KIND_READS         EdgeKind = 14
+	EdgeKind_EDGE_KIND_WRITES        EdgeKind = 15
+	EdgeKind_EDGE_KIND_CAPTURES      EdgeKind = 16
+	EdgeKind_EDGE_KIND_THROWS        EdgeKind = 17
+	EdgeKind_EDGE_KIND_SPAWNS        EdgeKind = 18
+	EdgeKind_EDGE_KIND_SENDS         EdgeKind = 19
+	EdgeKind_EDGE_KIND_RECEIVES      EdgeKind = 20
+	EdgeKind_EDGE_KIND_TESTS         EdgeKind = 21
+	EdgeKind_EDGE_KIND_COMPOSES      EdgeKind = 22
+	EdgeKind_EDGE_KIND_ALIASES       EdgeKind = 23
+	EdgeKind_EDGE_KIND_RENDERS       EdgeKind = 24
+	EdgeKind_EDGE_KIND_QUERIES       EdgeKind = 25
+	EdgeKind_EDGE_KIND_READS_COLUMN  EdgeKind = 26
+	EdgeKind_EDGE_KIND_WRITES_COLUMN EdgeKind = 27
+	EdgeKind_EDGE_KIND_ARG_OF        EdgeKind = 28
+	EdgeKind_EDGE_KIND_RETURNS_TO    EdgeKind = 29
+	EdgeKind_EDGE_KIND_VALUE_FLOW    EdgeKind = 30
 )
 
 // Enum value maps for EdgeKind.
@@ -58,22 +75,56 @@ var (
 		11: "EDGE_KIND_OVERRIDES",
 		12: "EDGE_KIND_DECORATES",
 		13: "EDGE_KIND_NAVIGATES",
+		14: "EDGE_KIND_READS",
+		15: "EDGE_KIND_WRITES",
+		16: "EDGE_KIND_CAPTURES",
+		17: "EDGE_KIND_THROWS",
+		18: "EDGE_KIND_SPAWNS",
+		19: "EDGE_KIND_SENDS",
+		20: "EDGE_KIND_RECEIVES",
+		21: "EDGE_KIND_TESTS",
+		22: "EDGE_KIND_COMPOSES",
+		23: "EDGE_KIND_ALIASES",
+		24: "EDGE_KIND_RENDERS",
+		25: "EDGE_KIND_QUERIES",
+		26: "EDGE_KIND_READS_COLUMN",
+		27: "EDGE_KIND_WRITES_COLUMN",
+		28: "EDGE_KIND_ARG_OF",
+		29: "EDGE_KIND_RETURNS_TO",
+		30: "EDGE_KIND_VALUE_FLOW",
 	}
 	EdgeKind_value = map[string]int32{
-		"EDGE_KIND_UNSPECIFIED":  0,
-		"EDGE_KIND_CONTAINS":     1,
-		"EDGE_KIND_IMPORTS":      2,
-		"EDGE_KIND_REFERENCES":   3,
-		"EDGE_KIND_CALLS":        4,
-		"EDGE_KIND_EXTENDS":      5,
-		"EDGE_KIND_IMPLEMENTS":   6,
-		"EDGE_KIND_EXPORTS":      7,
-		"EDGE_KIND_TYPE_OF":      8,
-		"EDGE_KIND_RETURNS":      9,
-		"EDGE_KIND_INSTANTIATES": 10,
-		"EDGE_KIND_OVERRIDES":    11,
-		"EDGE_KIND_DECORATES":    12,
-		"EDGE_KIND_NAVIGATES":    13,
+		"EDGE_KIND_UNSPECIFIED":   0,
+		"EDGE_KIND_CONTAINS":      1,
+		"EDGE_KIND_IMPORTS":       2,
+		"EDGE_KIND_REFERENCES":    3,
+		"EDGE_KIND_CALLS":         4,
+		"EDGE_KIND_EXTENDS":       5,
+		"EDGE_KIND_IMPLEMENTS":    6,
+		"EDGE_KIND_EXPORTS":       7,
+		"EDGE_KIND_TYPE_OF":       8,
+		"EDGE_KIND_RETURNS":       9,
+		"EDGE_KIND_INSTANTIATES":  10,
+		"EDGE_KIND_OVERRIDES":     11,
+		"EDGE_KIND_DECORATES":     12,
+		"EDGE_KIND_NAVIGATES":     13,
+		"EDGE_KIND_READS":         14,
+		"EDGE_KIND_WRITES":        15,
+		"EDGE_KIND_CAPTURES":      16,
+		"EDGE_KIND_THROWS":        17,
+		"EDGE_KIND_SPAWNS":        18,
+		"EDGE_KIND_SENDS":         19,
+		"EDGE_KIND_RECEIVES":      20,
+		"EDGE_KIND_TESTS":         21,
+		"EDGE_KIND_COMPOSES":      22,
+		"EDGE_KIND_ALIASES":       23,
+		"EDGE_KIND_RENDERS":       24,
+		"EDGE_KIND_QUERIES":       25,
+		"EDGE_KIND_READS_COLUMN":  26,
+		"EDGE_KIND_WRITES_COLUMN": 27,
+		"EDGE_KIND_ARG_OF":        28,
+		"EDGE_KIND_RETURNS_TO":    29,
+		"EDGE_KIND_VALUE_FLOW":    30,
 	}
 )
 
@@ -1421,7 +1472,7 @@ const file_artifact_v2_proto_rawDesc = "" +
 	"\n" +
 	"extensions\x18\x06 \x03(\v2\x1d.graphnest.graph.v2.ExtensionR\n" +
 	"extensionsB\a\n" +
-	"\x05_code*\xe0\x02\n" +
+	"\x05_code*\xf1\x05\n" +
 	"\bEdgeKind\x12\x19\n" +
 	"\x15EDGE_KIND_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12EDGE_KIND_CONTAINS\x10\x01\x12\x15\n" +
@@ -1437,7 +1488,24 @@ const file_artifact_v2_proto_rawDesc = "" +
 	"\x12\x17\n" +
 	"\x13EDGE_KIND_OVERRIDES\x10\v\x12\x17\n" +
 	"\x13EDGE_KIND_DECORATES\x10\f\x12\x17\n" +
-	"\x13EDGE_KIND_NAVIGATES\x10\rBAZ?github.com/balcsida/graphnest/internal/graphartifact/v2;graphv2b\x06proto3"
+	"\x13EDGE_KIND_NAVIGATES\x10\r\x12\x13\n" +
+	"\x0fEDGE_KIND_READS\x10\x0e\x12\x14\n" +
+	"\x10EDGE_KIND_WRITES\x10\x0f\x12\x16\n" +
+	"\x12EDGE_KIND_CAPTURES\x10\x10\x12\x14\n" +
+	"\x10EDGE_KIND_THROWS\x10\x11\x12\x14\n" +
+	"\x10EDGE_KIND_SPAWNS\x10\x12\x12\x13\n" +
+	"\x0fEDGE_KIND_SENDS\x10\x13\x12\x16\n" +
+	"\x12EDGE_KIND_RECEIVES\x10\x14\x12\x13\n" +
+	"\x0fEDGE_KIND_TESTS\x10\x15\x12\x16\n" +
+	"\x12EDGE_KIND_COMPOSES\x10\x16\x12\x15\n" +
+	"\x11EDGE_KIND_ALIASES\x10\x17\x12\x15\n" +
+	"\x11EDGE_KIND_RENDERS\x10\x18\x12\x15\n" +
+	"\x11EDGE_KIND_QUERIES\x10\x19\x12\x1a\n" +
+	"\x16EDGE_KIND_READS_COLUMN\x10\x1a\x12\x1b\n" +
+	"\x17EDGE_KIND_WRITES_COLUMN\x10\x1b\x12\x14\n" +
+	"\x10EDGE_KIND_ARG_OF\x10\x1c\x12\x18\n" +
+	"\x14EDGE_KIND_RETURNS_TO\x10\x1d\x12\x18\n" +
+	"\x14EDGE_KIND_VALUE_FLOW\x10\x1eBAZ?github.com/balcsida/graphnest/internal/graphartifact/v2;graphv2b\x06proto3"
 
 var (
 	file_artifact_v2_proto_rawDescOnce sync.Once

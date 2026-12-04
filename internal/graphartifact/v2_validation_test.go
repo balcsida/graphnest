@@ -243,13 +243,85 @@ func TestV2RelationshipWireNumbers(t *testing.T) {
 			t.Fatal("schema mismatch")
 		}
 	}
-	for _, v := range []graphv2.EdgeKind{0, 14, 257, -255} {
+	for _, v := range []graphv2.EdgeKind{0, 31, 257, -255} {
 		if _, ok := RelationshipFromWire(v); ok {
 			t.Fatal(v)
 		}
 	}
 	if _, ok := ParseRelationship("CALLS"); ok {
 		t.Fatal("undocumented alias")
+	}
+}
+
+func TestRelationshipRegistry(t *testing.T) {
+	flow := map[string]bool{"arg_of": true, "returns_to": true, "value_flow": true}
+	all := Relationships()
+	if len(all) != 30 {
+		t.Fatal(len(all))
+	}
+	for i, r := range all {
+		if int(r.Kind) != i+1 || r.Flow != flow[r.Name] || r.Outgoing == "" || r.Incoming == "" {
+			t.Fatal(i, r)
+		}
+		byName, ok := ParseRelationship(r.Name)
+		byWire, wireOK := RelationshipFromWire(r.WireKind())
+		if !ok || !wireOK || byName != r || byWire != r {
+			t.Fatal("round trip", r.Name)
+		}
+		if graphv2.EdgeKind_name[int32(r.Kind)] != "EDGE_KIND_"+strings.ToUpper(r.Name) {
+			t.Fatal("schema mismatch", r.Name)
+		}
+	}
+	if _, ok := RelationshipFromWire(graphv2.EdgeKind(len(all) + 1)); ok {
+		t.Fatal("accepted past the registry")
+	}
+}
+
+func TestAuxiliaryNodeKind(t *testing.T) {
+	for _, kind := range allV2NodeKinds {
+		want := kind == "local" || kind == "closure" || kind == "type_parameter" || kind == "builtin"
+		if AuxiliaryNodeKind(kind) != want {
+			t.Fatal(kind)
+		}
+	}
+	if AuxiliaryNodeKind("") || AuxiliaryNodeKind("future-kind") {
+		t.Fatal("unknown kind is auxiliary")
+	}
+}
+
+var allV2NodeKinds = []string{"repository", "symbol", "file", "module", "class", "struct", "interface", "trait", "protocol", "function", "method", "property", "field", "variable", "constant", "enum", "enum_member", "type_alias", "namespace", "parameter", "import", "export", "route", "component", "union", "closure", "local", "type_parameter", "builtin", "table", "column"}
+
+func TestV2EveryKindValidates(t *testing.T) {
+	a := minimalV2()
+	a.Nodes = nil
+	for _, kind := range allV2NodeKinds {
+		a.Nodes = append(a.Nodes, &graphv2.Node{SourceId: kind, Occurrence: kind, Kind: kind})
+	}
+	for _, r := range Relationships() {
+		a.Edges = append(a.Edges, &graphv2.Edge{Occurrence: r.Name, Source: "function", Target: "class", Kind: r.WireKind()})
+		a.Unresolved = append(a.Unresolved, &graphv2.UnresolvedReference{Occurrence: r.Name, Source: "function", Name: "x", Kind: r.Name})
+	}
+	data, err := MarshalV2(a, Limits{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := ParseV2(data, Limits{})
+	if err != nil || !proto.Equal(a, got) {
+		t.Fatal("roundtrip", err)
+	}
+	a.Nodes[0].Kind = "future-kind"
+	if _, err = MarshalV2(a, Limits{}); !errors.Is(err, ErrInvalidArtifact) {
+		t.Fatalf("unknown node kind: %v", err)
+	}
+	a.Nodes[0].Kind = "repository"
+	a.Edges[0].Kind = 31
+	if _, err = MarshalV2(a, Limits{}); !errors.Is(err, ErrInvalidArtifact) {
+		t.Fatalf("out-of-range edge kind: %v", err)
+	}
+	a.Edges[0].Kind = 1
+	a.Unresolved[0].Kind = "future"
+	if _, err = MarshalV2(a, Limits{}); !errors.Is(err, ErrInvalidArtifact) {
+		t.Fatalf("unknown unresolved kind: %v", err)
 	}
 }
 

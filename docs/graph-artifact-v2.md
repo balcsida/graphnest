@@ -19,8 +19,14 @@ Nodes preserve original producer IDs, separate declaration occurrences, all 23
 CodeGraph kind names, short and qualified names, language, optional source path,
 documentation, signature, visibility, modifiers, decorators, type parameters,
 return type, SCIP symbol, and update timestamp. `repository` and `symbol` also
-remain available for GraphNest/SCIP representations. Kind names are validated;
-unknown kinds require a contract decision rather than silent relabeling.
+remain available for GraphNest/SCIP representations. Six further kinds anchor
+facts CodeGraph does not carry: `closure`, `local`, `type_parameter`,
+`builtin`, `table` and `column`. Kind names are validated; unknown kinds
+require a contract decision rather than silent relabeling.
+
+`local`, `closure`, `type_parameter` and `builtin` are auxiliary: they exist to
+anchor dataflow edges and are not declarations a reader searches for.
+`graphartifact.AuxiliaryNodeKind` reports them.
 
 Edges preserve source row IDs, independent occurrences, endpoint occurrences,
 relationship kind, optional location and double-precision confidence,
@@ -51,21 +57,50 @@ requires a start point. Comparable positions must be ordered.
 
 `graphartifact.Relationships`, `ParseRelationship`, and `RelationshipFromWire`
 centralize numeric mappings, producer/API names, and outgoing/incoming labels.
-Every relationship is directed from source to target. Unknown numeric values
+Every relationship is directed from source to target. `Flow` marks the three
+value-flow relationships. Every other relationship reads "source depends on
+target"; a flow edge points from where a value comes from to where it goes, the
+opposite direction, so an analysis that treats edges as dependencies must skip
+it. Unknown numeric values
 are rejected before narrowing. Future API layers should use this registry;
 this stage does not expand the current v1 API's accepted values.
 
-| Value | Name | Value | Name |
-| --- | --- | --- | --- |
-| 1 | contains | 8 | type_of |
-| 2 | imports | 9 | returns |
-| 3 | references | 10 | instantiates |
-| 4 | calls | 11 | overrides |
-| 5 | extends | 12 | decorates |
-| 6 | implements | 13 | navigates |
-| 7 | exports | | |
+| Value | Name | Outgoing | Incoming | Flow | Meaning |
+| --- | --- | --- | --- | --- | --- |
+| 1 | contains | contains | contained by | no |  |
+| 2 | imports | imports | imported by | no |  |
+| 3 | references | references | referenced by | no |  |
+| 4 | calls | calls | called by | no |  |
+| 5 | extends | extends | extended by | no |  |
+| 6 | implements | implements | implemented by | no |  |
+| 7 | exports | exports | exported by | no |  |
+| 8 | type_of | has type | type of | no |  |
+| 9 | returns | returns | returned by | no |  |
+| 10 | instantiates | instantiates | instantiated by | no |  |
+| 11 | overrides | overrides | overridden by | no |  |
+| 12 | decorates | decorates | decorated by | no |  |
+| 13 | navigates | navigates to | navigated from | no |  |
+| 14 | reads | reads | read by | no | a function or method reads a variable or field |
+| 15 | writes | writes | written by | no | a function or method assigns a variable or field |
+| 16 | captures | captures | captured by | no | a closure closes over an outer binding |
+| 17 | throws | throws | thrown by | no | a function can propagate this error or exception type |
+| 18 | spawns | spawns | spawned by | no | a caller launches a function asynchronously (goroutine, async task) |
+| 19 | sends | sends on | sent on by | no | a function sends on a channel-typed variable |
+| 20 | receives | receives on | received on by | no | a function receives from a channel-typed variable |
+| 21 | tests | tests | tested by | no | a test function exercises a non-test symbol |
+| 22 | composes | composes | composed into | no | a type embeds or mixes in another type (distinct from extends) |
+| 23 | aliases | aliases | aliased by | no | a type alias points at its underlying type |
+| 24 | renders | renders | rendered by | no | a UI component renders a child component |
+| 25 | queries | queries | queried by | no | a function queries a database table |
+| 26 | reads_column | reads column | column read by | no | a function reads a column |
+| 27 | writes_column | writes column | column written by | no | a function writes a column |
+| 28 | arg_of | argument of | takes argument | yes | an argument at a call site flows into the callee's parameter (argument to parameter) |
+| 29 | returns_to | returns to | receives return of | yes | a callee's return value flows into the binding that receives it at a call site (callee to binding) |
+| 30 | value_flow | flows to | flows from | yes | a value flows from one binding to another |
 
 Values 1–6 retain GraphNest's v1 numbering. CodeGraph's enum order is different.
+CodeGraph itself carries values 1–13 (13 relationship kinds, 23 node kinds); the
+registry totals 30 relationship kinds and 31 node kinds.
 
 ## Identity and semantic hashes
 
@@ -189,7 +224,8 @@ fixture under `test/fixtures/codegraph-1.6.2/` exercises all of this.
 Tests read the actual committed `reference.db` through Python's standard
 library (already used by `test/parity`), convert its five fact/evidence tables
 to v2, roundtrip, then reconstruct and compare every original column. No oracle
-facts are altered. The separate synthetic contract covers all 23 kinds and 13
+facts are altered. The separate synthetic contract covers all 23 CodeGraph kinds and 13
+CodeGraph relationships; a separate test covers all 31 node kinds and 30
 relationships. Additional tests cover diagnostic/file-error metadata, missing
 values, independent occurrences, exact decimals, hostile bounds, source
 coordinates, and randomized ordering/timestamp/row-ID changes. Bounded fuzz

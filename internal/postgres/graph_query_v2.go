@@ -56,6 +56,11 @@ func (s *Store) symbolsV2(ctx context.Context, query graphquery.SymbolQuery) ([]
 		args = append(args, kinds)
 		filters += fmt.Sprintf(" and n.kind=any($%d::text[])", len(args))
 	}
+	if occurrence == "" {
+		// A search skips dataflow anchors; a lookup by occurrence still finds them.
+		args = append(args, graphartifact.AuxiliaryNodeKinds())
+		filters += fmt.Sprintf(" and n.kind<>all($%d::text[])", len(args))
+	}
 	args = append(args, query.Limit)
 	rows, err := s.pool.Query(ctx, `with scope as (
 		select * from unnest($1::bigint[], $2::bigint[], $3::text[]) as value(repository_id, upload_id, commit)
