@@ -1,9 +1,12 @@
 package graphimport
 
 import (
+	"maps"
+	"slices"
 	"testing"
 
 	graphv2 "github.com/balcsida/graphnest/internal/graphartifact/v2"
+	"google.golang.org/protobuf/proto"
 )
 
 // Lines 900+ are unused by the fixture, so an added edge is found by its line (zero-based in the artifact).
@@ -75,5 +78,60 @@ func TestConvertGortexEdgeConfidence(t *testing.T) {
 				t.Errorf("confidence = %v, want %v", e.Confidence, tc.want)
 			}
 		})
+	}
+}
+
+func TestConvertGortexRepeatedFilePath(t *testing.T) {
+	const reason = "file node with a repeated path"
+	build := func(reverse bool) (*graphv2.Artifact, *GortexReport) {
+		ex := readGortexFixture(t)
+		ex.Nodes = append(ex.Nodes, GortexNode{ID: "demo/a.go#dup", Kind: "file", Name: "a.go", File: "demo/a.go", Prefix: "demo", Start: 1, End: 2})
+		ex.Edges = append(ex.Edges,
+			GortexEdge{Source: "demo/b.go", Target: "demo/a.go", Kind: "imports", File: "demo/b.go", Line: 900},
+			GortexEdge{Source: "demo/b.go", Target: "demo/a.go#dup", Kind: "imports", File: "demo/b.go", Line: 901},
+		)
+		if reverse {
+			slices.Reverse(ex.Nodes)
+		}
+		return convertGortexFixture(t, ex)
+	}
+	a, rep := build(false)
+	files, nodes := 0, 0
+	for _, f := range a.Files {
+		if f.Path == "a.go" {
+			files++
+		}
+	}
+	for _, n := range a.Nodes {
+		if n.Kind == "file" && n.GetPath() == "a.go" {
+			nodes++
+		}
+	}
+	if files != 1 || nodes != 1 {
+		t.Errorf("file rows = %d, file nodes = %d, want 1 and 1", files, nodes)
+	}
+	if gortexEdgeAt(a, 900) == nil || gortexEdgeAt(a, 901) != nil {
+		t.Error("want the first file's edge kept and the repeated file's edge dropped")
+	}
+	if rep.Dropped[reason] != 1 || rep.Dropped["edge endpoint dropped: "+reason] != 1 {
+		t.Errorf("dropped = %v", rep.Dropped)
+	}
+	b, brep := build(true)
+	if !proto.Equal(a, b) || !maps.Equal(rep.Dropped, brep.Dropped) || !maps.Equal(rep.NodeKinds, brep.NodeKinds) {
+		t.Error("result depends on the input order")
+	}
+}
+
+func TestConvertGortexFileNodeWithoutPath(t *testing.T) {
+	ex := readGortexFixture(t)
+	ex.Nodes = append(ex.Nodes, GortexNode{ID: "demo/nopath", Kind: "file", Name: "x", Prefix: "demo"})
+	a, rep := convertGortexFixture(t, ex)
+	for _, n := range a.Nodes {
+		if n.SourceId == "demo/nopath" {
+			t.Error("pathless file node kept")
+		}
+	}
+	if rep.Dropped["node path not representable"] != 1 {
+		t.Errorf("dropped = %v", rep.Dropped)
 	}
 }

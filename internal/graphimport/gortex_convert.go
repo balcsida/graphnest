@@ -227,6 +227,8 @@ func ConvertGortex(ctx context.Context, git Git, repo string, ex *GortexExport, 
 	}
 	omit := func(what string) { rep.Dropped[omitted+what+" too long"]++ }
 
+	// The first of two file nodes with one path wins, so the order must not depend on the export.
+	slices.SortStableFunc(ex.Nodes, func(x, y GortexNode) int { return strings.Compare(x.ID, y.ID) })
 	ents := make(map[string]*gortexEntry, len(ex.Nodes))
 	wanted := map[string]bool{}
 	for i := range ex.Nodes {
@@ -300,6 +302,14 @@ func ConvertGortex(ctx context.Context, git Git, repo string, ex *GortexExport, 
 			missing[e.path] = true
 			continue
 		}
+		if e.kind == "file" {
+			if filed[e.path] {
+				e.state, e.reason = nodeDropped, "file node with a repeated path"
+				drop(e.reason)
+				continue
+			}
+			filed[e.path] = true
+		}
 		e.occ = gortexHash(12, "graphnest.gortex.node", n.ID)
 		if other, dup := occs[e.occ]; dup {
 			return nil, nil, fmt.Errorf("node occurrence collision between %q and %q", other, n.ID)
@@ -336,11 +346,6 @@ func ConvertGortex(ctx context.Context, git Git, repo string, ex *GortexExport, 
 		a.Nodes = append(a.Nodes, node)
 		rep.NodeKinds[e.kind]++
 		if e.kind == "file" {
-			if filed[e.path] {
-				drop("file node with a repeated path")
-				continue
-			}
-			filed[e.path] = true
 			a.Files = append(a.Files, &graphv2.File{Path: e.path, ContentHash: blob.hash, Size: blob.size, Language: n.Language})
 		}
 	}
