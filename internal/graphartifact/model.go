@@ -55,6 +55,23 @@ const (
 	EdgeOverrides
 	EdgeDecorates
 	EdgeNavigates
+	EdgeReads
+	EdgeWrites
+	EdgeCaptures
+	EdgeThrows
+	EdgeSpawns
+	EdgeSends
+	EdgeReceives
+	EdgeTests
+	EdgeComposes
+	EdgeAliases
+	EdgeRenders
+	EdgeQueries
+	EdgeReadsColumn
+	EdgeWritesColumn
+	EdgeArgOf
+	EdgeReturnsTo
+	EdgeValueFlow
 )
 
 const (

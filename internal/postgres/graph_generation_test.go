@@ -328,7 +328,7 @@ func TestGraphV2SchemaRejectsCrossGenerationFacts(t *testing.T) {
 	}
 	for _, query := range []string{
 		`update graph_v2_edges set target='b' where upload_id=$1`,
-		`update graph_v2_edges set kind=14 where upload_id=$1`,
+		`update graph_v2_edges set kind=31 where upload_id=$1`,
 		`update graph_v2_edges set confidence='NaN' where upload_id=$1`,
 		`update graph_v2_nodes set kind='unknown' where upload_id=$1`,
 		`update graph_v2_files set content_hash='bad' where upload_id=$1`,
@@ -597,5 +597,31 @@ func TestGraphV2PreservesContractStringValues(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestGraphV2StoresEveryKind(t *testing.T) {
+	a := storageV2Artifact()
+	a.ContentHash = nil
+	a.Nodes, a.Edges, a.Files, a.Unresolved = nil, nil, nil, nil
+	for _, kind := range []string{"repository", "symbol", "file", "module", "class", "struct", "interface", "trait", "protocol", "function", "method", "property", "field", "variable", "constant", "enum", "enum_member", "type_alias", "namespace", "parameter", "import", "export", "route", "component", "union", "closure", "local", "type_parameter", "builtin", "table", "column"} {
+		a.Nodes = append(a.Nodes, &graphv2.Node{SourceId: kind, Occurrence: kind, Kind: kind})
+	}
+	for _, r := range graphartifact.Relationships() {
+		a.Edges = append(a.Edges, &graphv2.Edge{Occurrence: r.Name, Source: "function", Target: "class", Kind: r.WireKind()})
+		a.Unresolved = append(a.Unresolved, &graphv2.UnresolvedReference{Occurrence: r.Name, Source: "function", Name: "x", Kind: r.Name})
+	}
+	s, id := readyGraphStore(t, a.Commit)
+	result, err := s.ReplaceGraphV2(t.Context(), id, GraphPublication{Publisher: "kinds"}, a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var nodes, edges, unresolved int
+	if err = s.pool.QueryRow(t.Context(), `select (select count(distinct kind) from graph_v2_nodes where upload_id=$1),(select count(distinct kind) from graph_v2_edges where upload_id=$1),(select count(distinct kind) from graph_v2_unresolved where upload_id=$1)`, result.Upload.ID).Scan(&nodes, &edges, &unresolved); err != nil || nodes != 31 || edges != 30 || unresolved != 30 {
+		t.Fatalf("stored kinds %d/%d/%d: %v", nodes, edges, unresolved, err)
+	}
+	loaded, err := s.LoadGraphV2(t.Context(), id, result.Upload.ID)
+	if err != nil || len(loaded.Edges) != 30 || len(loaded.Nodes) != 31 || len(loaded.Unresolved) != 30 {
+		t.Fatalf("loaded: %v", err)
 	}
 }

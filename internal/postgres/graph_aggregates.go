@@ -149,8 +149,9 @@ func (s *Store) QueryAggregateNames(ctx context.Context, q graphquery.AggregateN
  select n.name from graph_uploads u join graph_v2_nodes n on n.upload_id=u.id
  join requested r on n.name= r.value and n.name is not null
  where u.repository_id=$1 and u.id=$2 and u.commit=$3 and u.schema_version=2
- group by n.name having count(*)>1 and bool_or(exists(select 1 from graph_v2_edges e where e.upload_id=u.id and e.target_key=n.occurrence_key and e.target=n.occurrence and e.kind<>$5))
- order by n.name`, q.Snapshot.RepositoryID, q.Snapshot.UploadID, q.Snapshot.Commit, values, int16(contains.Kind))
+ and n.kind<>all($7::text[])
+ group by n.name having count(*)>1 and bool_or(exists(select 1 from graph_v2_edges e where e.upload_id=u.id and e.target_key=n.occurrence_key and e.target=n.occurrence and e.kind<>$5 and e.kind<>all($6::smallint[])))
+ order by n.name`, q.Snapshot.RepositoryID, q.Snapshot.UploadID, q.Snapshot.Commit, values, int16(contains.Kind), graphartifact.FlowKinds(), graphartifact.AuxiliaryNodeKinds())
 	case "exports":
 		rows, err = s.pool.Query(ctx, `with requested as (select distinct value from unnest($4::bytea[]) value)
  select n.language from graph_uploads u join graph_v2_nodes n on n.upload_id=u.id join requested r on n.language=r.value
@@ -218,6 +219,12 @@ func (s *Store) QueryAggregateNames(ctx context.Context, q graphquery.AggregateN
 	return result, nil
 }
 
+// The anti-join keeps edges whose target node is absent, so graphs without auxiliary targets rank as before.
+const topDependedOnSQL = `select e.target,count(distinct e.source) from graph_uploads u join graph_v2_edges e on e.upload_id=u.id
+ where u.repository_id=$1 and u.id=$2 and u.commit=$3 and u.schema_version=2 and e.kind<>$4 and e.kind<>all($6::smallint[]) and e.source<>e.target
+ and not exists(select 1 from graph_v2_nodes t where t.upload_id=e.upload_id and t.occurrence_key=e.target_key and t.occurrence=e.target and t.kind=any($7::text[]))
+ group by e.target order by count(distinct e.source) desc,e.target limit $5`
+
 func (s *Store) QueryTopDependedOn(ctx context.Context, q graphquery.AggregateLimitQuery) ([]graphprotocol.DependedOn, error) {
 	if !validAggregateSnapshot(q.Snapshot) || q.Limit <= 0 {
 		return nil, graphquery.ErrInvalidRequest
@@ -225,9 +232,7 @@ func (s *Store) QueryTopDependedOn(ctx context.Context, q graphquery.AggregateLi
 	contains, _ := graphartifact.ParseRelationship("contains")
 	ctx, cancel := s.graphQueryContext(ctx)
 	defer cancel()
-	rows, err := s.pool.Query(ctx, `select e.target,count(distinct e.source) from graph_uploads u join graph_v2_edges e on e.upload_id=u.id
- where u.repository_id=$1 and u.id=$2 and u.commit=$3 and u.schema_version=2 and e.kind<>$4 and e.source<>e.target
- group by e.target order by count(distinct e.source) desc,e.target limit $5`, q.Snapshot.RepositoryID, q.Snapshot.UploadID, q.Snapshot.Commit, int16(contains.Kind), q.Limit)
+	rows, err := s.pool.Query(ctx, topDependedOnSQL, q.Snapshot.RepositoryID, q.Snapshot.UploadID, q.Snapshot.Commit, int16(contains.Kind), q.Limit, graphartifact.FlowKinds(), graphartifact.AuxiliaryNodeKinds())
 	if err != nil {
 		return nil, err
 	}
@@ -261,11 +266,11 @@ func (s *Store) QueryTopCallingFiles(ctx context.Context, q graphquery.Aggregate
  wires as (select sn.path fp,count(distinct tn.path) reaches from graph_v2_edges e
  join graph_v2_nodes sn on sn.upload_id=e.upload_id and sn.occurrence_key=e.source_key and sn.occurrence=e.source
  join graph_v2_nodes tn on tn.upload_id=e.upload_id and tn.occurrence_key=e.target_key and tn.occurrence=e.target
- where e.upload_id=$2 and e.kind<>$5 and sn.path<>tn.path and sn.path in(select fp from cand) group by sn.path)
+ where e.upload_id=$2 and e.kind<>$5 and e.kind<>all($7::smallint[]) and sn.path<>tn.path and sn.path in(select fp from cand) group by sn.path)
  select c.id,c.fp,c.calls,coalesce(w.reaches,0),c.calls*(1+coalesce(w.reaches,0)) score
  from graph_uploads u join cand c on true left join wires w on w.fp=c.fp
  where u.repository_id=$1 and u.id=$2 and u.commit=$3 and u.schema_version=2
- order by score desc,c.calls desc,c.fp limit $6`, q.Snapshot.RepositoryID, q.Snapshot.UploadID, q.Snapshot.Commit, []int16{int16(calls.Kind), int16(instantiates.Kind)}, int16(contains.Kind), q.Limit)
+ order by score desc,c.calls desc,c.fp limit $6`, q.Snapshot.RepositoryID, q.Snapshot.UploadID, q.Snapshot.Commit, []int16{int16(calls.Kind), int16(instantiates.Kind)}, int16(contains.Kind), q.Limit, graphartifact.FlowKinds())
 	if err != nil {
 		return nil, err
 	}

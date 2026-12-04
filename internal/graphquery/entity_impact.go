@@ -382,9 +382,9 @@ func (service *Service) ImpactRadius(ctx context.Context, request graphprotocol.
 	bestDepth := map[string]int{root.Fact.Occurrence: 0}
 	entityIndexes := map[string]int{root.Fact.Occurrence: 0}
 	seenEdges := map[string]bool{}
-	nonContains := []string{}
+	nonContains := []string{} // impact is a dependency analysis: flow relationships point the other way
 	for _, relation := range graphartifact.Relationships() {
-		if relation.Name != "contains" {
+		if relation.Name != "contains" && !relation.Flow {
 			nonContains = append(nonContains, relation.Name)
 		}
 	}

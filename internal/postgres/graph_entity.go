@@ -119,6 +119,12 @@ func (s *Store) QueryEntities(ctx context.Context, q graphquery.EntityQuery) ([]
 		args = append(args, q.Selector.Kind)
 		filters = append(filters, fmt.Sprintf("n.kind=$%d", len(args)))
 	}
+	// A listing skips dataflow anchors; a lookup by occurrence or name, or an explicit auxiliary kind, still finds them.
+	sel := q.Selector
+	if sel.NameMatch == nil && sel.Occurrence == nil && sel.Name == nil && sel.QualifiedName == nil && !graphartifact.AuxiliaryNodeKind(sel.Kind) {
+		args = append(args, graphartifact.AuxiliaryNodeKinds())
+		filters = append(filters, fmt.Sprintf("n.kind<>all($%d::text[])", len(args)))
+	}
 	where := ""
 	if len(filters) > 0 {
 		where = " where " + strings.Join(filters, " and ")

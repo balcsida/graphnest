@@ -35,6 +35,19 @@ guidance for the I/O of the first hours and for disk space.
   when the SCIP index uploaded for the indexed commit has no v2 generation,
   with the limit and the size that exceeded it. Before, only the server log
   said why. ([#180])
+- The v2 relationship registry has 17 more kinds, values 14 to 30: `reads`,
+  `writes`, `captures`, `throws`, `spawns`, `sends`, `receives`, `tests`,
+  `composes`, `aliases`, `renders`, `queries`, `reads_column`,
+  `writes_column`, and the flow kinds `arg_of`, `returns_to` and
+  `value_flow`. A flow edge points from where a value comes from to where it
+  goes, against the dependency direction, so file dependencies, cycles,
+  affected tests, impact and rankings skip it; a query that names a flow kind
+  gets it. The node kinds `closure`, `local`, `type_parameter`, `builtin`,
+  `table` and `column` are new. The first four only anchor dataflow edges and
+  stay out of symbol search, selectors without a name, declaration counts and
+  rankings. A graph that uses only the earlier kinds is answered as before.
+  See [the relationship registry](docs/graph-artifact-v2.md#relationship-registry).
+  ([#185])
 
 ### Changed
 
@@ -76,6 +89,12 @@ guidance for the I/O of the first hours and for disk space.
   without rewriting the table. A rolling upgrade is fine: a replica still on
   the previous version keeps deriving v1 graphs, which the new version retires
   within a minute. ([#180])
+- Migration 044 widens the kind CHECK constraints of `graph_v2_nodes`,
+  `graph_v2_edges` and `graph_v2_unresolved` as `NOT VALID`, so it scans no
+  table and new rows are still checked. Publish a graph that uses the new
+  kinds only after every replica is upgraded: a replica on the previous
+  version rejects such an upload, and fails graph statistics and module
+  aggregation for a stored generation that has them. ([#185])
 
 ## [0.15.0] - 2026-11-18
 
@@ -1044,3 +1063,4 @@ MCP client sign-in, and an expanded experimental graph-analysis foundation.
 [#175]: https://github.com/balcsida/graphnest/pull/175
 [#177]: https://github.com/balcsida/graphnest/pull/177
 [#180]: https://github.com/balcsida/graphnest/pull/180
+[#185]: https://github.com/balcsida/graphnest/pull/185

@@ -17,13 +17,9 @@ var defaultRelevantNodeKinds = []string{
 	"component", "route", "variable", "constant", "enum", "module", "namespace",
 }
 
-var relevantNodeKinds = map[string]bool{
-	"repository": true, "symbol": true, "file": true, "module": true, "class": true,
-	"struct": true, "interface": true, "trait": true, "protocol": true, "function": true,
-	"method": true, "property": true, "field": true, "variable": true, "constant": true,
-	"enum": true, "enum_member": true, "type_alias": true, "namespace": true, "parameter": true,
-	"import": true, "export": true, "route": true, "component": true, "union": true,
-}
+// The edge budget per node was sized when there were 13 relationships. It stays
+// fixed so budgets do not grow with the registry.
+const relevantEdgesPerNode = 13
 
 var relevantRecoveryKinds = []string{"calls", "extends", "implements", "references", "overrides", "navigates"}
 
@@ -51,7 +47,7 @@ func relevantOptions(options graphprotocol.RelevantContextOptions) (graphprotoco
 	if options.SeedNames != nil {
 		result.SeedNames = slices.Clone(*options.SeedNames)
 	}
-	if result.SearchLimit < 1 || result.SearchLimit > 20 || result.TraversalDepth < 0 || result.TraversalDepth > 32 || result.MaxNodes < 1 || result.MaxNodes > 100 || math.IsNaN(result.MinScore) || math.IsInf(result.MinScore, 0) || result.MinScore < 0 || result.MinScore > 1e9 || len(result.EdgeKinds) > 13 || len(result.NodeKinds) > 32 || len(result.SeedNames) > 32 {
+	if result.SearchLimit < 1 || result.SearchLimit > 20 || result.TraversalDepth < 0 || result.TraversalDepth > 32 || result.MaxNodes < 1 || result.MaxNodes > 100 || math.IsNaN(result.MinScore) || math.IsInf(result.MinScore, 0) || result.MinScore < 0 || result.MinScore > 1e9 || len(result.EdgeKinds) > len(graphartifact.Relationships()) || len(result.NodeKinds) > 32 || len(result.SeedNames) > 32 {
 		return graphprotocol.AppliedRelevantContextOptions{}, ErrInvalidRequest
 	}
 	for _, kind := range result.EdgeKinds {
@@ -60,7 +56,7 @@ func relevantOptions(options graphprotocol.RelevantContextOptions) (graphprotoco
 		}
 	}
 	for _, kind := range result.NodeKinds {
-		if !relevantNodeKinds[kind] {
+		if !slices.Contains(graphartifact.NodeKinds(), kind) {
 			return graphprotocol.AppliedRelevantContextOptions{}, ErrInvalidRequest
 		}
 	}
@@ -169,13 +165,12 @@ func (service *Service) RelevantContext(ctx context.Context, request graphprotoc
 
 	query := &Service{Store: service.Store, Limits: service.Limits}
 	query.Limits.MaxNodes = options.MaxNodes
-	query.Limits.MaxEdges = min(limits.MaxEdges, options.MaxNodes*13)
+	query.Limits.MaxEdges = min(limits.MaxEdges, options.MaxNodes*relevantEdgesPerNode)
 	query.Limits.MaxFanout = min(limits.MaxFanout, options.MaxNodes)
 	relations := options.EdgeKinds
 	if len(relations) == 0 {
-		for _, relation := range graphartifact.Relationships() {
-			relations = append(relations, relation.Name)
-		}
+		// A default walk skips flow relationships; naming one asks for it.
+		relations = graphartifact.NonFlowNames()
 	}
 	pendingEdges := []graphprotocol.Evidence{}
 	merge := func(graph graphprotocol.TraverseResponse, addNodes bool, depthOffset int, keepDepthBoundary bool) error {

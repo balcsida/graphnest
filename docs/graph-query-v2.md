@@ -42,12 +42,16 @@ original occurrence bytes. Page size defaults to 1,000 and can be reduced;
 `NextCursor` binds the ready generations, scope, selection, filters and page
 size. A changed generation or query cannot resume that cursor. Offsets are capped
 at 10,000,000; cursors are pagination state, not authorization credentials.
+A selector without an occurrence, a name, a qualified name or an auxiliary kind
+omits nodes of the auxiliary kinds `local`, `closure`, `type_parameter` and
+`builtin`; the other filters still find them.
 
 Traversal requires an occurrence, name or qualified-name root selector. Zero
 roots returns `not_found`; multiple roots returns `ambiguous`, even when the
 node budget truncates candidates to one. Neither case expands neighbors.
-Default traversal is outgoing calls. Explicit filters use the shared registry's
-13 directed relationships, deduplicated in request order. Unknown confidence
+Default traversal is outgoing calls. Explicit filters accept every relationship
+in the shared registry, including the flow relationships, deduplicated in
+request order; a request names at most as many relationships as the registry has. Unknown confidence
 remains eligible at any numeric threshold; known confidence is filtered
 inclusively. All entity kinds are eligible, including files and external nodes.
 

@@ -20,6 +20,7 @@ const analysisEntitiesSQL = `select u.repository_id,u.public_repository,u.produc
  and (coalesce(cardinality($4::bytea[]),0)=0 or n.path=any($4::bytea[]))
  and (coalesce(cardinality($5::text[]),0)=0 or n.kind=any($5::text[]))
  and ($6::boolean is null or n.is_exported=$6)
+ and (coalesce(cardinality($5::text[]),0)>0 or n.kind<>all($9::text[]))
  order by array_position($5::text[],n.kind),n.occurrence limit $8`
 
 const analysisQualifiedLiteralSQL = `with candidates as materialized (
@@ -100,7 +101,7 @@ func (s *Store) QueryAnalysisEntities(ctx context.Context, query graphquery.Anal
 		paths[i] = []byte(value)
 	}
 	sql := analysisEntitiesSQL
-	args := []any{query.Snapshot.RepositoryID, query.Snapshot.UploadID, query.Snapshot.Commit, paths, query.Kinds, query.Exported, graphquery.MaxEntityQueryBytes, query.Limit}
+	args := []any{query.Snapshot.RepositoryID, query.Snapshot.UploadID, query.Snapshot.Commit, paths, query.Kinds, query.Exported, graphquery.MaxEntityQueryBytes, query.Limit, graphartifact.AuxiliaryNodeKinds()}
 	if matcher != nil {
 		if err := s.qualifiedNamesReady(ctx, query.Snapshot); err != nil {
 			return nil, err

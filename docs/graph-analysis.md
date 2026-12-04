@@ -10,9 +10,13 @@ remain later work.
 
 A file dependency is a distinct ordered source/target file pair backed by at
 least one cross-file graph relationship. The projection includes every stored
-relationship except `contains`; limiting it to `imports` or `calls` would omit
-producer-resolved references, inheritance, and other real dependencies. Edges
-whose endpoints resolve to the same file are excluded.
+relationship except `contains` and the flow relationships (`arg_of`,
+`returns_to`, `value_flow`); limiting it to `imports` or `calls` would omit
+producer-resolved references, inheritance, and other real dependencies. A flow
+edge points from where a value comes from to where it goes, the opposite of
+"source depends on target", so it never creates a dependency, cycle or affected
+test. The registry's `Flow` flag defines the set. Edges whose endpoints resolve
+to the same file are excluded.
 
 PostgreSQL pins repository, upload, schema version, and indexed commit. Each
 edge endpoint is joined within that upload by both its bounded hash key and its
@@ -98,8 +102,12 @@ The aggregate service exposes graph statistics, raw fan-in and fan-out counts,
 node metrics, ambiguous referenced names, languages with exports, unresolved
 name matches, top depended-on nodes, top calling files, file nodes, module
 aggregation, and unresolved references by source or file. Fan counts include
-every edge occurrence. Top depended-on counts distinct source nodes and excludes
-`contains` and self edges. Display limits on top results use one-row lookahead
+every edge occurrence, flow edges included, and statistics count auxiliary nodes
+in the node total and the counts by kind. Top depended-on counts distinct source
+nodes and excludes `contains`, flow relationships, self edges and auxiliary
+targets (`local`, `closure`, `type_parameter`, `builtin`). Top calling files and module
+aggregation likewise skip flow relationships, even when a module aggregation
+names one. The ambiguous-name check ignores flow edges and auxiliary nodes. Display limits on top results use one-row lookahead
 and report `row_limit`; they are never presented as global totals.
 
 Module aggregation accepts explicit file-to-module assignments, relationship
@@ -128,9 +136,9 @@ generation metadata instead of relabeling those values.
 
 The v2 analysis boundary exposes seven generation-scoped operations through `graphquery.Service`: `CallGraph`, `Usages`, `ImpactRadius`, `ExportedSymbols`, `FindByQualifiedName`, `ModuleStructure`, and `FilteredSubgraph`. `graphservice.Service` applies repository authorization and rechecks the selected commit before returning these values. HTTP, MCP, and CLI adapters remain separate transport work.
 
-Call graphs traverse incoming and outgoing `calls`, `references`, `imports`, `instantiates`, and `navigates` relationships with independent direction-local discovery. Each direction retains the first original edge occurrence that discovers a node, and the merged graph can therefore retain both directions between the focal node and the same neighbor. Usages returns every incoming relationship, including `contains`, with one result per original edge occurrence.
+Call graphs traverse incoming and outgoing `calls`, `references`, `imports`, `instantiates`, and `navigates` relationships with independent direction-local discovery. Each direction retains the first original edge occurrence that discovers a node, and the merged graph can therefore retain both directions between the focal node and the same neighbor. Usages returns every incoming relationship, including `contains` and the flow relationships, with one result per original edge occurrence.
 
-Impact includes the focal entity, follows every incoming relationship except `contains`, and expands members of class, interface, struct, union, trait, protocol, module, and enum containers without spending a dependency hop. It keeps convergent and parallel evidence. The blast summary counts the retained bounded subgraph: distinct direct sources, non-focal entities within the requested hops, files, test files, route entities, and up to 40 files ordered by symbol count then path. When depth, fanout, node, or edge limits stop traversal, the response keeps these known counts and sets `partial` with explicit boundaries; callers must not interpret them as complete totals.
+Impact includes the focal entity, follows every incoming relationship except `contains` and the flow relationships, and expands members of class, interface, struct, union, trait, protocol, module, and enum containers without spending a dependency hop. It keeps convergent and parallel evidence. The blast summary counts the retained bounded subgraph: distinct direct sources, non-focal entities within the requested hops, files, test files, route entities, and up to 40 files ordered by symbol count then path. When depth, fanout, node, or edge limits stop traversal, the response keeps these known counts and sets `partial` with explicit boundaries; callers must not interpret them as complete totals.
 
 Exported-symbol results contain only facts with known `is_exported=true` and preserve source start-line order. Qualified-name lookup supports anchored `*` and `?` globs over the pinned public kinds. Module structure groups tracked file entities by directory, using `.` for repository-root files. Filtered subgraphs use bounded path/kind/export predicates and include an edge only when both endpoints are in the returned entity set.
 
