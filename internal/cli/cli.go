@@ -45,7 +45,7 @@ const graphUsage = `usage: graphnest graph <command>
 
 commands:
   import codegraph   convert a CodeGraph index and report it (--dry-run), write it (--output FILE) or publish it
-  import gortex      convert a Gortex GraphML export and report it (--dry-run), write it (--output FILE) or publish it
+  import gortex      run gortex export (or read --export FILE), convert it and report it (--dry-run), write it (--output FILE) or publish it
   upload             publish a v2 graph artifact file
   status             show the repository and graph status held by the server
 `
@@ -56,6 +56,9 @@ type Environment struct {
 	ReadFile func(string) ([]byte, error)
 	Git      func(ctx context.Context, dir string, args ...string) ([]byte, error) // runs the git binary; replaceable in tests
 	Now      func() time.Time
+	// Gortex starts the gortex binary and streams its standard output. Close waits for the process and returns
+	// its failure, carrying the standard error text; a missing binary fails the start with exec.ErrNotFound.
+	Gortex func(ctx context.Context, dir string, args ...string) (io.ReadCloser, error)
 	// Stdin is read by import gortex --export -.
 	Stdin io.Reader
 	// Sleep waits between upload attempts; it returns early with the context's error.
@@ -77,12 +80,63 @@ func OSEnvironment() Environment {
 			return exec.CommandContext(ctx, "git", append([]string{"-C", dir}, args...)...).Output()
 		},
 		Now:         time.Now,
+		Gortex:      startGortex,
 		Stdin:       os.Stdin,
 		Sleep:       sleepContext,
 		Repository:  graphimport.ExecGit{},
 		ConfigDir:   os.UserConfigDir,
 		OpenBrowser: openBrowser,
 	}
+}
+
+// stderrTail keeps the first few KiB of a process's standard error.
+type stderrTail struct{ buf bytes.Buffer }
+
+func (t *stderrTail) Write(p []byte) (int, error) {
+	if room := 4096 - t.buf.Len(); room > 0 {
+		t.buf.Write(p[:min(room, len(p))])
+	}
+	return len(p), nil
+}
+
+type gortexProcess struct {
+	io.ReadCloser
+	cmd    *exec.Cmd
+	stderr *stderrTail
+}
+
+// Close waits for the process; a failure carries the captured standard error ahead of the exit status it wraps.
+func (p *gortexProcess) Close() error {
+	p.ReadCloser.Close()
+	err := p.cmd.Wait()
+	if text := strings.TrimSpace(p.stderr.buf.String()); err != nil && text != "" {
+		return fmt.Errorf("%s\n%w", text, err)
+	}
+	return err
+}
+
+// gortexBinary and gortexWaitDelay are variables so that a test can run a helper process instead.
+var (
+	gortexBinary    = "gortex"
+	gortexWaitDelay = 5 * time.Second
+)
+
+func startGortex(ctx context.Context, dir string, args ...string) (io.ReadCloser, error) {
+	cmd := exec.CommandContext(ctx, gortexBinary, args...)
+	cmd.WaitDelay = gortexWaitDelay // a grandchild holding the pipes must not outlive the deadline
+	cmd.Dir = dir                   // gortex scopes its export by the working directory
+	stderr := &stderrTail{}
+	cmd.Stderr = stderr
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		return nil, err
+	}
+	if err := cmd.Start(); err != nil {
+		return nil, err
+	}
+	// WaitDelay does not cover our own reads: unblock them at the deadline even if a grandchild keeps the pipe open.
+	context.AfterFunc(ctx, func() { out.Close() })
+	return &gortexProcess{out, cmd, stderr}, nil
 }
 
 // openBrowser starts the platform's URL opener without a shell and reaps it in the background.

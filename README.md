@@ -256,7 +256,7 @@ The `graphnest` command reads an existing [CodeGraph](https://github.com/colbymc
 go build ./cmd/graphnest
 ./graphnest graph import codegraph --dry-run --repo . --repository-id 101
 ./graphnest graph import codegraph --output graph.pb --repo . --repository-id 101
-./graphnest graph import gortex --dry-run --export graph.graphml --repo . --repository-id 101   # a `gortex export --format graphml` file; see docs/operations.md
+./graphnest graph import gortex --dry-run --repo . --repository-id 101   # runs gortex export on the checkout; --export FILE reads one instead; see docs/operations.md
 ```
 
 The dry run prints one JSON document on stdout: the index path, schema and producer version, the commit (`git rev-parse HEAD` in `--repo`, or `--commit`), counts by node and edge kind, unresolved-reference and extraction-error diagnostics, the artifact size and content hash, a `freshness` block, and `published: false`. Diagnostics go to stderr; the exit code is 0, 1 for a failed import and 2 for a usage error.

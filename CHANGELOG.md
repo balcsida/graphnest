@@ -50,19 +50,20 @@ Gortex export. Migration 044 for them scans no table.
   rankings. A graph that uses only the earlier kinds is answered as before.
   See [the relationship registry](docs/graph-artifact-v2.md#relationship-registry).
   ([#185])
-- `graphnest graph import gortex` converts the GraphML that `gortex export
-  --format graphml` writes into a v2 graph artifact and reports, writes or
-  publishes it, as `graph import codegraph` does for a CodeGraph index. It
-  maps Gortex's node and edge kinds onto the registry, turns unresolved and
-  external targets into unresolved references, keeps `contains` a tree, and
-  lists everything it leaves out with a count. Edges Gortex marks speculative
-  are left out, and an edge without a numeric confidence gets Gortex's score
-  for its origin tier, so `min_confidence` 0.7 drops name-only matches. A
-  Gortex export carries no file hashes, so the import checks that the checkout
-  is at the commit with no tracked change and does not compare content.
-  GraphNest's own export, 60,750 nodes and 277,847 edges, becomes a 37 MiB
-  artifact. See [importing a Gortex
-  export](docs/operations.md#importing-a-gortex-export). ([#185])
+- `graphnest graph import gortex` runs `gortex export` on the checkout, or
+  reads an export given with `--export FILE`, converts the GraphML into a v2
+  graph artifact and reports, writes or publishes it, as `graph import
+  codegraph` does for a CodeGraph index. It maps Gortex's node and edge kinds
+  onto the registry, turns unresolved and external targets into unresolved
+  references, keeps `contains` a tree, and lists everything it leaves out with
+  a count. Edges Gortex marks speculative are left out, and an edge without a
+  numeric confidence gets Gortex's score for its origin tier, so
+  `min_confidence` 0.7 drops name-only matches. A Gortex export carries no
+  file hashes, so the import checks that the checkout is at the commit with
+  no tracked change and does not compare content. GraphNest's own export,
+  60,750 nodes and 277,847 edges, becomes a 37 MiB artifact. See [importing a
+  Gortex export](docs/operations.md#importing-a-gortex-export). ([#185],
+  [#186])
 
 ### Changed
 
@@ -1083,3 +1084,4 @@ MCP client sign-in, and an expanded experimental graph-analysis foundation.
 [#177]: https://github.com/balcsida/graphnest/pull/177
 [#180]: https://github.com/balcsida/graphnest/pull/180
 [#185]: https://github.com/balcsida/graphnest/pull/185
+[#186]: https://github.com/balcsida/graphnest/pull/186

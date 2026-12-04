@@ -602,20 +602,50 @@ before the first import and whenever an import is refused.
 [Gortex](https://gortex.dev) writes into the v2 artifact and publishes it the
 same way as `graph import codegraph`: same report, preflight and retry. The
 flags are the same except that `--export` and `--prefix` replace `--index`.
-Take the export from a clean checkout of the commit GraphNest has indexed:
+Run it in a clean checkout of the commit GraphNest has indexed, in a directory
+the Gortex daemon tracks (`gortex track DIR`). `--repo` may point anywhere
+inside the checkout; the command works on the checkout's top level:
+
+```sh
+graphnest graph import gortex --dry-run --repo /path/to/checkout --repository-id 101
+graphnest graph import gortex --repo /path/to/checkout --repository-id 101
+```
+
+Without `--export` the command runs `gortex export ROOT --format graphml --repo
+NAME --no-progress --require-fresh`, where `ROOT` is the top level of the git
+checkout that contains `--repo`, and streams the output into the import; the
+export is not written to disk. `--require-fresh` makes Gortex wait for its graph
+to catch up with the working tree, and the export fails if it does not. The
+export counts against `--timeout` (default 2 minutes), so a large repository
+needs a longer one; an export that overruns it is reported as
+`gortex export did not finish within --timeout`. A failure is reported as
+`gortex export failed:` with the first line of Gortex's error. With a checkout
+that is already stale (see Freshness) and no `--dry-run`, the command refuses
+before it runs the export.
+
+`NAME`, the `repo_prefix`, is the `name` that `gortex repos --json` lists for
+the entry whose path is `ROOT`, with symbolic links resolved on both sides. A
+linked worktree of a tracked repository has no entry of its own: pass
+`--prefix NAME` with the name of the repository, and Gortex exports that graph.
+It is the tracked repository's graph and is not matched to the checkout: the
+report's freshness detail says so, and file content is not compared.
+`--producer-version` records the Gortex version, which the GraphML does not
+carry; unless given, it is the first line of `gortex version --short` of the
+`gortex` command on `PATH`, else `unknown`. The report's index path reads
+`<gortex export>` when the command took the export itself. The producer is `gortex`, configuration `graphml`.
+
+To import an export taken elsewhere or earlier, pass the file; Gortex is not
+run then:
 
 ```sh
 gortex export . --format graphml --repo NAME --require-fresh > graph.graphml
-graphnest graph import gortex --dry-run --export graph.graphml --repo /path/to/checkout --repository-id 101
 graphnest graph import gortex --export graph.graphml --repo /path/to/checkout --repository-id 101
 ```
 
 `--export -` reads standard input. `--prefix NAME` selects one repository of an
 export by `repo_prefix`; without it the only prefix is used, and several
 prefixes fail with a list. Nodes and edges of other prefixes are ignored and
-counted. `--producer-version` records the Gortex version, which the GraphML
-does not carry (default `unknown`). The producer is `gortex`, configuration
-`graphml`. The file is streamed.
+counted. `--producer-version` defaults to `unknown` here. The file is streamed.
 
 The reader repairs the unescaped double quotes and `<` that Gortex 0.64 writes
 in node, source and target ids (such as `CMD ["server"]`); a bare `&` goes to a
@@ -629,7 +659,7 @@ nothing is written or published and the command exits non-zero. A dry run
 prints the report with status `stale` and exits 0. Nodes
 whose path is not in the commit, such as untracked files Gortex indexed, are
 dropped with their edges and listed under `not_in_commit`. A `fresh` status
-means only that; the export must come from this checkout with a fresh index.
+means only that; with `--export` the export must come from this checkout with a fresh index.
 
 **Nodes.** Each Gortex `file` node whose path is in the commit also becomes a
 `File` with the SHA-256 of the blob at the commit.

@@ -16,9 +16,12 @@ const gortexExport = "../graphimport/testdata/gortex.graphml"
 // gortexEnv serves a two-file commit and a git whose HEAD is sha and whose status is status.
 func gortexEnv(head, status string) Environment {
 	env := testEnvWith(nil, fakeRepository{archive: tarOf(map[string][]byte{"a.go": []byte("package demo\n"), "b.go": []byte("package demo\n")})})
-	env.Git = func(_ context.Context, _ string, args ...string) ([]byte, error) {
+	env.Git = func(_ context.Context, dir string, args ...string) ([]byte, error) {
 		switch args[0] {
 		case "rev-parse":
+			if len(args) > 1 && args[1] == "--show-toplevel" {
+				return []byte(dir + "\n"), nil
+			}
 			return []byte(head + "\n"), nil
 		case "--no-optional-locks":
 			return []byte(status), nil
